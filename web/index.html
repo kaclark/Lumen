@@ -200,10 +200,12 @@
         ><button class="close" aria-label="Close settings">×</button>
       </div>
       <h2>Light & atmosphere</h2>
-      <label>Art direction<select id="art-style">
-        <option value="0">Natural · stone & light</option>
-        <option value="1">Illustrated · ink & gold</option>
-      </select><span>Natural materials or bold graphic-novel shading</span></label>
+      <label
+        >Art direction<select id="art-style">
+          <option value="0">Natural · stone & light</option>
+          <option value="1">Illustrated · ink & gold</option></select
+        ><span>Natural materials or bold graphic-novel shading</span></label
+      >
       <label
         >Daylight
         <input
@@ -250,17 +252,29 @@
         >Rendering quality<select id="quality">
           <option value="0">Gentle · lower GPU load</option>
           <option value="1" selected>Beautiful · sharp Retina</option>
-          <option value="2">Radiant · maximum clarity</option>
-        </select><span id="render-resolution" role="status"></span></label
-      >
+          <option value="2">Radiant · maximum clarity</option></select
+        ><span id="render-resolution" role="status"></span
+      ></label>
       <p id="gpu-info" class="muted">Initializing client GPU…</p>
       <label class="checkbox"
         ><input type="checkbox" id="narration" /> Read scripture and reflections
         aloud</label
       >
-      <p class="small">
-        Narration uses your device’s available voices. French scripture is
-        spoken in French; reflections are spoken in English.
+      <label class="checkbox"
+        ><input type="checkbox" id="mass-spoken" checked /> Voiced Mass ·
+        English speech & choir</label
+      >
+      <label
+        >Installed English voice<select id="mass-voice">
+          <option value="">Automatic · device voices</option>
+        </select></label
+      >
+      <p id="mass-voice-status" class="small" role="status">
+        English speech uses installed device voices. Choir recordings sound only
+        at their place in Mass. Scripture uses public-domain English study
+        translations; the book retains the French lectionary. The daily Collect,
+        Eucharistic prayer and Communion remain contemplative pauses. This
+        guided presentation does not yet contain every spoken text of Mass.
       </p>
       <label class="checkbox"
         ><input type="checkbox" id="auto-continue" checked /> Let the liturgy
@@ -306,12 +320,25 @@
       <h2>Made of stone & song</h2>
       <p>
         An imagined south German Baroque chapel informed by photographs of
-        <a href="https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm" target="_blank" rel="noopener">Würzburg’s Hofkirche</a> and
-        <a href="https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG" target="_blank" rel="noopener">Munich’s Asamkirche</a>:
-        paired rose marble columns, charcoal cornices, balustraded galleries,
+        <a
+          href="https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm"
+          target="_blank"
+          rel="noopener"
+          >Würzburg’s Hofkirche</a
+        >
+        and
+        <a
+          href="https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG"
+          target="_blank"
+          rel="noopener"
+          >Munich’s Asamkirche</a
+        >: paired rose marble columns, charcoal cornices, balustraded galleries,
         gilded acanthus relief, floral cartouches, a painted vault and layered
-        altar surround. This is an original interpretation, not a measured replica.
-        <a href="data/architecture-references.json">Photograph references and credits</a>.
+        altar surround. This is an original interpretation, not a measured
+        replica.
+        <a href="data/architecture-references.json"
+          >Photograph references and credits</a
+        >.
       </p>
       <p>
         Built in C11, Lua, SDL2, and WebAssembly, with client GPU rendering. The
@@ -339,6 +366,7 @@
     <div id="toast" role="status" hidden></div>
     <audio id="music" preload="metadata" loop src="audio/rorate.ogg"></audio>
     <script src="startup.js"></script>
+    <script src="mass.js"></script>
     <script src="app.js"></script>
     <script async src="engine.js"></script>
   </body>

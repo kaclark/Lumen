@@ -9,6 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 import os, json, hashlib, uuid, threading, time, re
 from urllib.error import HTTPError
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from english import translate
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.getenv("DATA_DIR", str(ROOT / ".data")))
@@ -103,6 +107,32 @@ def liturgy(day, office="messes"):
     }
     path.write_text(json.dumps(data, ensure_ascii=False))
     return data
+
+
+def english_liturgy(day, mass=0):
+    day = validate_date(day)
+    calendar = liturgy(day)
+    masses = calendar["data"].get("messes", [])
+    if mass < 0 or mass >= len(masses):
+        raise ValueError("Invalid Mass selection")
+    path = DATA / f"english-v2-{day}-{mass}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    bundled = ROOT / "dist" / "data" / f"english-{day}-{mass}.json"
+    if bundled.exists():
+        return json.loads(bundled.read_text())
+    result = {
+        "date": day,
+        "mass": mass,
+        "calendarSource": calendar["source"],
+        "translationSource": "https://worldenglish.bible/",
+        "officialEnglishSource": f"https://bible.usccb.org/bible/readings/{date.fromisoformat(day).strftime('%m%d%y')}.cfm",
+        "notice": "France calendar; World English Bible, with Douay-Rheims 1899 Psalms to preserve lectionary verse numbering. Public-domain study translations; regional calendars and approved English wording can differ.",
+        "readings": translate(masses[mass]["lectures"], retrieve),
+    }
+    if all("text" in r for r in result["readings"]) and result["readings"]:
+        path.write_text(json.dumps(result, ensure_ascii=False))
+    return result
 
 
 def readings(data, mass=0):
@@ -293,6 +323,13 @@ class Handler(SimpleHTTPRequestHandler):
                     liturgy(
                         q.get("date", [date.today().isoformat()])[0],
                         q.get("office", ["messes"])[0],
+                    )
+                )
+            if parsed.path == "/api/english":
+                return self.send_json(
+                    english_liturgy(
+                        q.get("date", [date.today().isoformat()])[0],
+                        int(q.get("mass", ["0"])[0]),
                     )
                 )
             if parsed.path == "/api/model":

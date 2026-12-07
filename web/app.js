@@ -28,6 +28,8 @@ let engine = false,
   kneeling = false,
   drag = null,
   loading = true;
+let english = null,
+  englishToken = 0;
 let ordinary = {},
   subtitleTimer = null;
 fetch("data/ordinary.json")
@@ -35,14 +37,28 @@ fetch("data/ordinary.json")
   .then((d) => (ordinary = d));
 // Safari privacy settings or a damaged saved value must not stop GPU startup.
 const settingsStore = {
-  getItem(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  setItem(key, value) { try { localStorage.setItem(key, value); } catch {} },
+  getItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {}
+  },
 };
 function savedSettings() {
   try {
     const value = JSON.parse(settingsStore.getItem("lumen-settings") || "{}");
-    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-  } catch { return {}; }
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? value
+      : {};
+  } catch {
+    return {};
+  }
 }
 let selectedDate =
   settingsStore.getItem("lumen-date") || new Date().toLocaleDateString("en-CA");
@@ -56,6 +72,7 @@ const state = {
   quality: 1,
   artStyle: 0,
   narration: false,
+  massSpoken: true,
   auto: true,
   ...savedSettings(),
 };
@@ -129,7 +146,9 @@ window.Module = {
   print: () => {},
   printErr: (message) => console.warn(message),
   onAbort: (message) => window.engineFailed(message),
-  onExit: (status) => { if (status) window.engineFailed("The renderer exited with code " + status); },
+  onExit: (status) => {
+    if (status) window.engineFailed("The renderer exited with code " + status);
+  },
   onRuntimeInitialized: () => {},
 };
 window.engineReady = (vertices) => {
@@ -157,9 +176,17 @@ window.engineReady = (vertices) => {
 };
 function resize() {
   if (engine) {
-    const pixels = Math.min(devicePixelRatio || 1, state.quality === 0 ? 1 : state.quality === 2 ? 2 : 1.5);
-    runtime("resize", Math.round(innerWidth * pixels), Math.round(innerHeight * pixels));
-    $("#render-resolution").textContent = `${canvas.width} × ${canvas.height} pixels · 30 fps limit`;
+    const pixels = Math.min(
+      devicePixelRatio || 1,
+      state.quality === 0 ? 1 : state.quality === 2 ? 2 : 1.5,
+    );
+    runtime(
+      "resize",
+      Math.round(innerWidth * pixels),
+      Math.round(innerHeight * pixels),
+    );
+    $("#render-resolution").textContent =
+      `${canvas.width} × ${canvas.height} pixels · 30 fps limit`;
   }
 }
 addEventListener("resize", resize);
@@ -193,6 +220,8 @@ function officeKey() {
 }
 async function loadLiturgy() {
   const token = ++loadToken;
+  ++englishToken;
+  english = null;
   loading = true;
   current = null;
   resetReflection();
@@ -258,6 +287,7 @@ async function loadLiturgy() {
     );
     setVest();
     renderReadings();
+    loadEnglish();
   } catch (e) {
     if (token !== loadToken) return;
     $("#calendar-status").textContent =
@@ -266,6 +296,46 @@ async function loadLiturgy() {
       "Calendar unavailable · open the book to try another date";
   } finally {
     if (token === loadToken) loading = false;
+  }
+}
+async function loadEnglish() {
+  const token = ++englishToken;
+  english = null;
+  if (!current || officeKey() !== "messes") return;
+  const date = current.date,
+    mass = massIndex(),
+    key = `lumen-english-v2-${date}-${mass}`;
+  try {
+    let data;
+    try {
+      const r = await fetch(`/api/english?date=${date}&mass=${mass}`, {
+        signal: AbortSignal.timeout(90000),
+      });
+      if (!r.ok) throw Error("English unavailable");
+      data = await r.json();
+      settingsStore.setItem(key, JSON.stringify(data));
+    } catch {
+      data = JSON.parse(settingsStore.getItem(key) || "null");
+      if (!data) {
+        const r = await fetch(`data/english-${date}-${mass}.json`);
+        if (!r.ok) throw Error("English unavailable");
+        data = await r.json();
+      }
+    }
+    if (token !== englishToken) return;
+    english = data;
+    renderReadings();
+    if (
+      entered &&
+      sessionMode === "mass" &&
+      [3, 4, 5, 7].includes(stage) &&
+      !massVoice.running
+    )
+      massStage(stage);
+  } catch {
+    if (token === englishToken)
+      $("#mass-voice-status").textContent =
+        "English readings are unavailable for this date. Original French readings remain in the book; unavailable English passages will not be invented.";
   }
 }
 function officeSections() {
@@ -332,9 +402,42 @@ function renderReadings() {
     if (r.verset_evangile)
       d.append(text("p", plain(r.verset_evangile), "reading-title"));
     d.append(text("div", plain(r.contenu), "scripture"));
+    const en = english?.readings?.find((e) => e.type === r.type);
+    if (en) {
+      d.append(
+        text("h4", "English · " + (en.translation || "Study translation")),
+      );
+      d.append(text("p", en.reference || en.originalReference, "reference"));
+      d.append(text("div", en.text || en.error, "scripture"));
+      if (en.source) {
+        const a = text("a", "English passage source");
+        a.href = en.source;
+        a.target = "_blank";
+        a.rel = "noopener";
+        d.append(a);
+      }
+      if (en.note) d.append(text("p", en.note, "small"));
+    }
     root.append(d);
   }
   if (office === "messes") {
+    if (english) {
+      root.append(text("p", english.notice, "small"));
+      const a = text("a", "Official English daily lectionary · USCCB");
+      a.href = english.officialEnglishSource;
+      a.target = "_blank";
+      a.rel = "noopener";
+      root.append(a);
+    }
+    const order = text(
+      "a",
+      "Official English Order of Mass · Irish Catholic Bishops (PDF)",
+    );
+    order.href =
+      "https://www.catholicbishops.ie/wp-content/uploads/2011/02/Order-of-Mass.pdf";
+    order.target = "_blank";
+    order.rel = "noopener";
+    root.append(text("p", "Approved English texts for reference:"), order);
     const heading = text("h3", "The ordinary of the Mass");
     root.append(heading);
     for (const item of Object.values(ordinary)) {
@@ -344,6 +447,8 @@ function renderReadings() {
         text("summary", item.title),
         text("p", item.meditation, "reading-title"),
         text("div", item.latin, "scripture"),
+        text("div", item.english || "", "scripture"),
+        text("p", item.englishProvenance || "", "small"),
       );
       root.append(d);
     }
@@ -376,6 +481,7 @@ $("#office").onchange = () => {
   loadLiturgy();
 };
 $("#mass-choice").onchange = () => {
+  loadEnglish();
   if (entered) pause();
   hasSession = false;
   resetReflection();
@@ -394,6 +500,10 @@ $$(".choice").forEach(
     }),
 );
 function openDialog(id) {
+  if (entered) {
+    massVoice.pause();
+    if (choirWaiting) audio.pause();
+  }
   document.exitPointerLock?.();
   if (entered) {
     runtime("move", 0, 0);
@@ -414,7 +524,16 @@ $$("dialog .close").forEach(
 );
 $$("dialog").forEach((d) => {
   d.addEventListener("close", () => {
-    if (entered && !$$("dialog").some((x) => x.open)) runtime("pause", 0);
+    if (entered && !$$("dialog").some((x) => x.open)) {
+      runtime("pause", 0);
+      if (sessionMode === "mass" && $("#office").value === "messes") {
+        if (choirWaiting) {
+          runtime("setting", 8, 1);
+          runtime("ceremony", 3);
+          playMusic();
+        } else massVoice.resume();
+      }
+    }
   });
   d.addEventListener("click", (e) => {
     if (e.target === d && e.clientX < d.getBoundingClientRect().left) d.close();
@@ -465,7 +584,14 @@ $("#enter").onclick = async () => {
     if (selectedMode === "mass" && $("#office").value === "messes")
       await startReflection();
   }
-  await playMusic();
+  if (selectedMode !== "mass" || $("#office").value !== "messes")
+    await playMusic();
+  else if (choirWaiting) {
+    runtime("setting", 8, 1);
+    runtime("ceremony", 3);
+    await playMusic();
+  } else if (massVoice.queue.length && !massVoice.running) massVoice.resume();
+  if (selectedMode !== "mass") audio.loop = true;
   canvas.focus();
 };
 function pause() {
@@ -479,6 +605,7 @@ function pause() {
   document.exitPointerLock?.();
   audio.pause();
   stopNarration();
+  massVoice.pause();
 }
 $("#leave").onclick = pause;
 $(".wordmark").onclick = (e) => {
@@ -523,6 +650,7 @@ function fullscreen() {
 $("#fullscreen").onclick = fullscreen;
 $("#next-stage").onclick = () => {
   stopNarration();
+  massVoice.stop();
   runtime("next");
 };
 addEventListener("keydown", (e) => {
@@ -607,9 +735,35 @@ function setupAudio() {
   source.connect(convolver).connect(wet).connect(audioContext.destination);
 }
 async function playMusic() {
+  if (
+    entered &&
+    sessionMode === "mass" &&
+    $("#office").value === "messes" &&
+    !choirWaiting
+  ) {
+    toast(
+      "Mass soundtrack follows the ceremony. Use Wander or Behold for the soundscape.",
+    );
+    return;
+  }
+  const expectedStage = stage,
+    expectedTrack = track,
+    expectedSession = sessionMode;
+  const wasEntered = entered;
   try {
     setupAudio();
     await audioContext?.resume();
+    // Safari may resolve AudioContext.resume after the visitor has moved on.
+    if (
+      track !== expectedTrack ||
+      sessionMode !== expectedSession ||
+      (wasEntered && !entered) ||
+      (entered &&
+        sessionMode === "mass" &&
+        $("#office").value === "messes" &&
+        (!choirWaiting || stage !== expectedStage))
+    )
+      return;
     await audio.play();
   } catch {
     toast("Use the music button to begin the soundtrack.");
@@ -617,6 +771,21 @@ async function playMusic() {
 }
 function selectTrack(id, play = true) {
   if (!titles[id]) return;
+  if (
+    entered &&
+    sessionMode === "mass" &&
+    $("#office").value === "messes" &&
+    choirWaiting &&
+    id !== (stage === 1 ? "kyrie" : "pater")
+  ) {
+    toast("The choir follows the current Mass section.");
+    return;
+  }
+  audio.loop = !(
+    entered &&
+    sessionMode === "mass" &&
+    $("#office").value === "messes"
+  );
   if (track !== id) {
     track = id;
     audio.src = `audio/${id}.ogg`;
@@ -639,8 +808,14 @@ audio.onpause = () => {
   $("#audio-toggle").textContent = "♫";
   $("#audio-toggle").ariaLabel = "Play sacred music";
 };
-audio.onerror = () =>
-  toast("This recording could not be loaded. Try another in Soundscape.");
+audio.onerror = () => {
+  if (choirWaiting) {
+    choirWaiting = false;
+    runtime("setting", 8, 0);
+    runtime("ceremony", 0);
+  }
+  toast("This recording could not be loaded. Continue when ready.");
+};
 for (const id of Object.keys(titles)) {
   const b = document.createElement("button");
   b.className = "track-choice" + (id === track ? " selected" : "");
@@ -736,6 +911,7 @@ function findReading(type) {
   return massReadings().find((r) => r.type === type);
 }
 window.liturgyStage = (index, name, duration) => {
+  massVoice.stop();
   stage = index;
   stageName = name;
   clearInterval(subtitleTimer);
@@ -750,6 +926,8 @@ window.liturgyStage = (index, name, duration) => {
   $("#stage-caption").textContent = "";
   $("#next-stage").hidden = index < 0;
   if (index < 0) {
+    choirWaiting = false;
+    audio.pause();
     toast(
       "The liturgy is concluded. Remain in contemplation, or return to the entrance.",
     );
@@ -757,70 +935,8 @@ window.liturgyStage = (index, name, duration) => {
   }
   const office = $("#office").value;
   if (office === "messes") {
-    const type = { 3: "lecture_1", 4: "psaume", 5: "lecture_2", 7: "evangile" }[
-        index
-      ],
-      r = findReading(type);
-    if (r) {
-      $("#stage-caption").textContent =
-        `${r.ref || ""} · ${plain(r.titre || "")}`;
-      unfold(
-        [r.intro_lue, plain(r.refrain_psalmique), plain(r.contenu)]
-          .filter(Boolean)
-          .join(" "),
-        duration,
-      );
-      highlightReading(type);
-    } else if (index === 5) {
-      $("#stage-caption").textContent =
-        "No second reading is appointed for this celebration. Continue when ready.";
-    } else if (index === 2) {
-      const season = current?.data?.informations?.temps_liturgique;
-      $("#stage-caption").textContent = ["avent", "careme", "carême"].includes(
-        season,
-      )
-        ? "The Gloria is omitted in this season. A moment for the Collect."
-        : "Gloria in excelsis Deo. A moment for the Collect.";
-    } else if (index === 8) {
-      $("#stage-caption").textContent = job?.reflection
-        ? "An AI-generated devotional reflection, grounded in today’s readings."
-        : "A quiet moment as the readings are gathered into reflection. Open the Book of hours for preparation status.";
-      showReflection();
-    } else if (index === 12 || index === 15) {
-      $("#stage-caption").textContent =
-        "A contemplative audiovisual representation. Remain in stillness and prayer.";
-    } else if (index === 0) {
-      $("#stage-caption").textContent =
-        current?.data?.informations?.jour_liturgique_nom || "";
-      selectTrack(
-        current?.data?.informations?.temps_liturgique === "avent"
-          ? "rorate"
-          : "kyrie",
-        entered,
-      );
-    }
-    const ordinaryKey = {
-      1: "kyrie",
-      9: "creed",
-      11: "sanctus",
-      13: "pater",
-      14: "agnus",
-      16: "dismissal",
-    }[index];
-    if (ordinaryKey && ordinary[ordinaryKey])
-      unfold(ordinary[ordinaryKey].latin, duration, "la");
-    if (index === 1) selectTrack("kyrie", entered);
-    if (index === 13) selectTrack("pater", entered);
-    if (index === 6) {
-      const gospel = findReading("evangile");
-      if (gospel?.verset_evangile)
-        unfold(plain(gospel.verset_evangile), duration);
-    }
-    const targets = { 1: 1, 3: 2, 4: 3, 5: 4, 7: 5, 8: 99 };
-    if (targets[index]) {
-      desiredSteps = targets[index];
-      scheduleJob();
-    }
+    massStage(index);
+    return;
   } else if (office === "tenebrae") {
     if (index === 0) {
       selectTrack("miserere", entered);
@@ -922,12 +1038,27 @@ async function pollJob() {
     jobError = true;
   }
 }
-function showReflection() {
+function showReflection(perform = true) {
   if (!job?.reflection) return;
   $("#homily-text").textContent = job.reflection;
   $("#homily-status").textContent =
     `AI-generated · ${job.model} · ${job.steps?.at(-1)?.createdAt || ""}`;
-  if (stage === 8 && entered) {
+  if (
+    perform &&
+    state.massSpoken &&
+    stage === 8 &&
+    entered &&
+    !massVoice.running &&
+    job?.reflection
+  ) {
+    massVoice.start([
+      {
+        role: "Priest",
+        text: "An AI-generated devotional reflection. " + job.reflection,
+      },
+    ]);
+  }
+  if (!state.massSpoken && stage === 8 && entered) {
     $("#stage-caption").textContent =
       "An AI-generated devotional reflection is ready in the Book of hours.";
     unfold(job.reflection, 240, "en-US");
@@ -1076,3 +1207,193 @@ document.querySelectorAll("[data-light-preset]").forEach(
       toast(button.textContent + " light");
     }),
 );
+
+// Mass has a separate conductor: recordings never run beneath the readings.
+let choirWaiting = false;
+const massVoice = new MassVoice({
+  caption: (value) => ($("#stage-caption").textContent = value),
+  role: (value) => runtime("ceremony", value),
+  hold: (value) => runtime("setting", 8, value ? 1 : 0),
+  complete: () => {
+    if (entered && state.auto) runtime("next");
+  },
+  status: (value) => ($("#mass-voice-status").textContent = value),
+  volume: () => state.volume,
+});
+function refreshMassVoices() {
+  const select = $("#mass-voice"),
+    value = select.value || state.massVoice;
+  select.replaceChildren(new Option("Automatic · device voices", ""));
+  for (const v of massVoice.voices())
+    select.add(new Option(`${v.name} · ${v.lang}`, v.voiceURI));
+  if ([...select.options].some((o) => o.value === value)) select.value = value;
+  if (
+    entered &&
+    sessionMode === "mass" &&
+    state.massSpoken &&
+    !massVoice.running &&
+    massVoice.queue.length &&
+    !$$("dialog").some((d) => d.open)
+  )
+    massVoice.resume();
+}
+window.speechSynthesis?.addEventListener("voiceschanged", refreshMassVoices);
+refreshMassVoices();
+$("#mass-voice").onchange = (e) => {
+  state.massVoice = e.target.value;
+  save();
+};
+$("#mass-spoken").checked = state.massSpoken;
+$("#mass-spoken").onchange = (e) => {
+  state.massSpoken = e.target.checked;
+  save();
+  if (entered && sessionMode === "mass" && stage >= 0) massStage(stage);
+};
+audio.addEventListener("ended", () => {
+  if (!choirWaiting || !entered || sessionMode !== "mass") return;
+  choirWaiting = false;
+  runtime("ceremony", 0);
+  runtime("setting", 8, 0);
+  if (state.auto) runtime("next");
+});
+function massStage(index) {
+  massVoice.stop();
+  choirWaiting = false;
+  audio.pause();
+  audio.loop = false;
+  const targets = { 1: 1, 3: 2, 4: 3, 5: 4, 7: 5, 8: 99 };
+  if (targets[index]) {
+    desiredSteps = targets[index];
+    scheduleJob();
+  }
+  const say = (role, text) => ({ role, text });
+  const priest = (text) => say("Priest", text),
+    assembly = (text) => say("Assembly", text);
+  const en = english?.readings?.find(
+    (r) =>
+      r.type ===
+      { 3: "lecture_1", 4: "psaume", 5: "lecture_2", 7: "evangile" }[index],
+  );
+  let parts = [];
+  const season = current?.data?.informations?.temps_liturgique;
+  if ([3, 4, 5, 7].includes(index)) {
+    const type = { 3: "lecture_1", 4: "psaume", 5: "lecture_2", 7: "evangile" }[
+      index
+    ];
+    const original = findReading(type);
+    highlightReading(type);
+    if (!original) {
+      $("#stage-caption").textContent =
+        "No reading is appointed at this place for the selected celebration.";
+      return;
+    }
+    if (!en?.text) {
+      $("#stage-caption").textContent =
+        "English text is not yet available. Read the verified French text in the Book of hours, or continue when ready.";
+      return;
+    }
+    parts = [
+      say(index === 7 ? "Priest" : "Lector", `${en.reference}. ${en.text}`),
+    ];
+    if (index !== 4)
+      parts.push(
+        assembly(
+          index === 7
+            ? "Praise to you, Lord Jesus Christ."
+            : "Thanks be to God.",
+        ),
+      );
+  } else if (index === 0) {
+    parts = [
+      priest(
+        "In the name of the Father, and of the Son, and of the Holy Spirit.",
+      ),
+      assembly("Amen."),
+      priest("The Lord be with you."),
+      assembly("And with your spirit."),
+    ];
+  } else if (index === 1 || index === 13) {
+    const key = index === 1 ? "kyrie" : "pater";
+    $("#stage-caption").textContent =
+      `Choir · ${ordinary[key]?.english || ordinary[key]?.meditation || ""}`;
+    if (state.massSpoken) {
+      choirWaiting = true;
+      runtime("setting", 8, 1);
+      runtime("ceremony", 3);
+      selectTrack(key, false);
+      audio.currentTime = 0;
+      if (entered) playMusic();
+      return;
+    }
+  } else if (index === 2) {
+    parts = ["avent", "careme", "carême"].includes(season)
+      ? [priest("Let us pray.")]
+      : [
+          assembly(
+            ordinary.gloria?.english ||
+              "Glory to God in the highest. Peace on earth to people of good will.",
+          ),
+          priest("Let us pray."),
+        ];
+    $("#mass-voice-status").textContent =
+      "The daily Collect is a silent pause; its approved English text has not been supplied.";
+  } else if (index === 6) {
+    parts = [
+      assembly(
+        ["careme", "carême"].includes(season)
+          ? "Praise to you, O Christ, king of eternal glory."
+          : "Alleluia. Alleluia.",
+      ),
+    ];
+  } else if (index === 8) {
+    showReflection(false);
+    if (!job?.reflection) {
+      $("#stage-caption").textContent =
+        "A time for reflection. The AI devotional reflection is being prepared from the readings.";
+      return;
+    }
+    parts = [
+      say("Priest", "An AI-generated devotional reflection. " + job.reflection),
+    ];
+  } else if (index === 9) {
+    const sunday = new Date(`${current.date}T12:00:00`).getDay() === 0;
+    if (sunday)
+      parts.push(assembly(ordinary.creed?.english || "I believe in one God."));
+    parts.push(
+      priest(
+        "Let us pray for the Church, for peace in the world, for those who suffer, and for this community.",
+      ),
+      assembly("Lord, hear our prayer."),
+    );
+  } else if (index === 10) {
+    parts = [
+      priest(
+        "Let us offer our work, our joys, and our burdens to God in prayer.",
+      ),
+    ];
+  } else if (index === 11) parts = [assembly(ordinary.sanctus?.english || "")];
+  else if (index === 12)
+    parts = [
+      priest(
+        "We enter a time of silent contemplation of the Eucharistic prayer.",
+      ),
+    ];
+  else if (index === 14) parts = [assembly(ordinary.agnus?.english || "")];
+  else if (index === 15)
+    parts = [
+      priest("Remain in quiet prayer during this communion meditation."),
+    ];
+  else if (index === 16)
+    parts = [priest("Go in peace."), assembly("Thanks be to God.")];
+  $("#stage-caption").textContent = parts
+    .map((p) => `${p.role} · ${p.text}`)
+    .join(" ");
+  // Silent portions retain their contemplative duration after the spoken invitation.
+  if ([2, 10, 12, 15].includes(index)) {
+    massVoice.complete = () => {};
+  } else
+    massVoice.complete = () => {
+      if (entered && state.auto) runtime("next");
+    };
+  if (state.massSpoken && parts.length) massVoice.start(parts);
+}

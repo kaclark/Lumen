@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-06",
+  "mass": 0,
+  "calendarSource": "https://www.aelf.org/2026-12-06/romain",
+  "translationSource": "https://bible-api.com/",
+  "officialEnglishSource": "https://bible.usccb.org/bible/readings/120626.cfm",
+  "notice": "France calendar; World English Bible, with Douay-Rheims 1899 Psalms to preserve lectionary verse numbering. Public-domain study translations; regional calendars and approved English wording can differ.",
+  "readings": [
+    {
+      "type": "lecture_1",
+      "originalReference": "Is 40, 1-5.9-11",
+      "reference": "Isaiah 40:1-5,9-11",
+      "text": "“Comfort, comfort my people,” says your God. “Speak comfortably to Jerusalem; and call out to her that her warfare is accomplished, that her iniquity is pardoned, that she has received of Yahweh’s hand double for all her sins.” The voice of one who calls out,\n“Prepare the way of Yahweh in the wilderness!\nMake a level highway in the desert for our God. Every valley shall be exalted,\nand every mountain and hill shall be made low.\nThe uneven shall be made level,\nand the rough places a plain. Yahweh’s glory shall be revealed,\nand all flesh shall see it together;\nfor the mouth of Yahweh has spoken it.” You who tell good news to Zion, go up on a high mountain.\nYou who tell good news to Jerusalem, lift up your voice with strength.\nLift it up. Don’t be afraid.\nSay to the cities of Judah, “Behold, your God!” Behold, the Lord Yahweh will come as a mighty one,\nand his arm will rule for him.\nBehold, his reward is with him,\nand his recompense before him. He will feed his flock like a shepherd.\nHe will gather the lambs in his arm,\nand carry them in his bosom.\nHe will gently lead those who have their young.",
+      "source": "https://bible-api.com/Isaiah%2040%3A1-5%2C9-11?translation=web",
+      "translation": "World English Bible · public domain",
+      "note": "Full verses are read where the lectionary appoints partial verses. English study translation, not the approved English lectionary."
+    },
+    {
+      "type": "psaume",
+      "originalReference": "84 (85), 9ab.10, 11-12, 13-14",
+      "reference": "Psalms 84:9,10,11-12,13-14",
+      "text": "I will hear what the Lord God will speak in me: for he will speak peace unto his people: And unto his saints: and unto them that are converted to the heart. Surely his salvation is near to them that fear him: that glory may dwell in our land. Mercy and truth have met each other: justice and peace have kissed. Truth is sprung out of the earth: and justice hath looked down from heaven. For the Lord will give goodness: and our earth shall yield her fruit. Justice shall walk before him: and shall set his steps in the way.",
+      "source": "https://bible-api.com/Psalms%2084%3A9%2C10%2C11-12%2C13-14?translation=dra",
+      "translation": "Douay-Rheims 1899 · public domain",
+      "note": "Full verses are read where the lectionary appoints partial verses. English study translation, not the approved English lectionary."
+    },
+    {
+      "type": "lecture_2",
+      "originalReference": "2 P 3, 8-14",
+      "reference": "2 Peter 3:8-14",
+      "text": "But don’t forget this one thing, beloved, that one day is with the Lord as a thousand years, and a thousand years as one day. The Lord is not slow concerning his promise, as some count slowness; but is patient with us, not wishing that any should perish, but that all should come to repentance. But the day of the Lord will come as a thief in the night; in which the heavens will pass away with a great noise, and the elements will be dissolved with fervent heat, and the earth and the works that are in it will be burned up. Therefore since all these things will be destroyed like this, what kind of people ought you to be in holy living and godliness, looking for and earnestly desiring the coming of the day of God, which will cause the burning heavens to be dissolved, and the elements will melt with fervent heat? But, according to his promise, we look for new heavens and a new earth, in which righteousness dwells. Therefore, beloved, seeing that you look for these things, be diligent to be found in peace, without defect and blameless in his sight.",
+      "source": "https://bible-api.com/2%20Peter%203%3A8-14?translation=web",
+      "translation": "World English Bible · public domain",
+      "note": "Full verses are read where the lectionary appoints partial verses. English study translation, not the approved English lectionary."
+    },
+    {
+      "type": "evangile",
+      "originalReference": "Mc 1, 1-8",
+      "reference": "Mark 1:1-8",
+      "text": "The beginning of the Good News of Jesus Christ, the Son of God. As it is written in the prophets,\n“Behold, I send my messenger before your face,\nwho will prepare your way before you: the voice of one crying in the wilderness,\n‘Make ready the way of the Lord!\nMake his paths straight!’” John came baptizing in the wilderness and preaching the baptism of repentance for forgiveness of sins. All the country of Judea and all those of Jerusalem went out to him. They were baptized by him in the Jordan river, confessing their sins. John was clothed with camel’s hair and a leather belt around his waist. He ate locusts and wild honey. He preached, saying, “After me comes he who is mightier than I, the thong of whose sandals I am not worthy to stoop down and loosen. I baptized you in water, but he will baptize you in the Holy Spirit.”",
+      "source": "https://bible-api.com/Mark%201%3A1-8?translation=web",
+      "translation": "World English Bible · public domain",
+      "note": "Full verses are read where the lectionary appoints partial verses. English study translation, not the approved English lectionary."
+    }
+  ]
+}

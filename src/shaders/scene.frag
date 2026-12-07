@@ -65,6 +65,8 @@ void main(){
    vec2 disc=vec2(p.x,p.z-12.1);float r=length(disc);float a=atan(disc.y,disc.x);if(r<1.15){float star=step(r,.38+.30*cos(a*8.));base=mix(vec3(.06,.038,.014),vec3(.54,.33,.09),star);if(abs(r-1.08)<.05||abs(r-.94)<.025||abs(r-.72)<.03)base=vec3(.67,.43,.12);rough=.17;}
   }
   if(m==2){base=vec3(.72,.42,.115)*(.86+.14*noise3(p*24.));metal=.94;rough=.38;}
+  if(m==28){base=c;rough=.96;}
+  if(m==29){base=c;rough=.62;}
   if(m==24){base=vec3(.16,.018,.024)*(.82+.18*sin(p.x*28.));rough=.98;}
   if(m==6){base=uVest*(.82+.18*sin(p.y*48.+p.x*16.));rough=.95;}
   if(m==8){vec3 marble=pow(marbleTriplanar(p*.17,N),vec3(2.2));base=marble*c*1.1;rough=.32;}

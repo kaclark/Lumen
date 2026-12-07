@@ -149,7 +149,7 @@ static lua_State *L;
 static int stageIndex;
 static float stageTime;
 static int queuedAdvance;
-static int autoAdvance = 1;
+static int autoAdvance = 1, ceremonyHold;
 EM_JS(void, ready, (int vertices), {
   window.lumenGeometryVertices = vertices;
   if (window.gpuTexturesReady)
@@ -206,6 +206,8 @@ static void mul(float *o, const float *a, const float *b) {
   memcpy(o, t, sizeof t);
 }
 #include "renderer.h"
+
+#include "ceremony.h"
 static void vpMatrix(float *out) {
   float aspect = (float)width / height, f = 1 / tanf(PI * .30f / 2),
         near = .12f, far = 40;
@@ -295,6 +297,7 @@ static void stage(void) {
 API void cathedral_start(int m) {
   active = 1;
   mode = m;
+  ceremonyVisible = m == 1;
   touchX = touchZ = 0;
   stageIndex = 0;
   stageTime = 0;
@@ -336,6 +339,7 @@ API void cathedral_setting(int id, float v) {
   if (id == 6)
     rays = clampf(v, 0, 3);
   if(id==7)illustrated=v>.5f;
+  if(id==8)ceremonyHold=v>.5f;
 }
 API void cathedral_vest(float r, float g, float b) {
   vest[0] = r;
@@ -367,9 +371,15 @@ API float cathedral_stat(int id) {
   case 8:
     return compactVertexCount;
   case 9:
-    return compactVertexCount * sizeof(Vertex) + count * sizeof(GLuint);
+    return (compactVertexCount + ceremonyCount) * sizeof(Vertex) + count * sizeof(GLuint);
   case 10:
     return renderedFrames;
+  case 11:
+    return ceremonyCount;
+  case 12:
+    return ceremonyRole;
+  case 13:
+    return ceremonyHold;
   default:
     return 0;
   }
@@ -467,7 +477,7 @@ static void frame(void) {
       eyeY += (target - eyeY) * (1.0f - expf(-wallDt * 3.0f));
     }
     if (mode == 1 || mode >= 3) {
-      if (autoAdvance)
+      if (autoAdvance && !ceremonyHold)
         stageTime -= wallDt;
       if (stageTime <= 0 || queuedAdvance) {
         queuedAdvance = 0;
@@ -506,6 +516,7 @@ static void frame(void) {
   glUniform1i(glGetUniformLocation(prog, "uShadow"), 6);
   bindMesh();
   glDrawElements(GL_TRIANGLES, opaqueCount, GL_UNSIGNED_INT, 0);
+  drawCeremony();
   glEnable(GL_BLEND);
   glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
   glDepthMask(GL_FALSE);
