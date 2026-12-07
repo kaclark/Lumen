@@ -63,7 +63,15 @@ self.addEventListener("fetch", (event) => {
         return cached;
       }
       try {
-        return await fetch(event.request);
+        const response = await fetch(event.request);
+        // Speech assets are large: cache only after use, never delay chapel startup.
+        if (
+          url.pathname.includes("/speech/") &&
+          !url.pathname.includes("/models/") &&
+          response.ok
+        )
+          await cache.put(event.request, response.clone());
+        return response;
       } catch {
         if (event.request.mode === "navigate")
           return await cache.match("./index.html");

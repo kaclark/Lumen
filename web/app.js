@@ -73,6 +73,7 @@ const state = {
   artStyle: 0,
   narration: false,
   massSpoken: true,
+  speechCompute: "auto",
   auto: true,
   ...savedSettings(),
 };
@@ -605,7 +606,6 @@ function pause() {
   document.exitPointerLock?.();
   audio.pause();
   stopNarration();
-  massVoice.pause();
 }
 $("#leave").onclick = pause;
 $(".wordmark").onclick = (e) => {
@@ -893,19 +893,12 @@ function unfold(content, duration, language = "fr-FR") {
   narrate(content, language);
 }
 function stopNarration() {
-  window.speechSynthesis?.cancel();
+  massVoice.pause();
   audio.volume = state.volume;
 }
 function narrate(content, language = "fr-FR") {
-  stopNarration();
-  if (!state.narration || !window.speechSynthesis || !entered) return;
-  const u = new SpeechSynthesisUtterance(content);
-  u.lang = language;
-  u.rate = 0.82;
-  audio.volume = state.volume * 0.24;
-  u.onend = () => (audio.volume = state.volume);
-  u.onerror = () => (audio.volume = state.volume);
-  speechSynthesis.speak(u);
+  if (!state.narration || !entered || !language.startsWith("en")) return;
+  massVoice.preview(content);
 }
 function findReading(type) {
   return massReadings().find((r) => r.type === type);
@@ -1217,13 +1210,18 @@ const massVoice = new MassVoice({
   complete: () => {
     if (entered && state.auto) runtime("next");
   },
-  status: (value) => ($("#mass-voice-status").textContent = value),
+  status: (value) => {
+    $("#mass-voice-status").textContent = value;
+    $("#voice-progress").textContent = value;
+    $("#voice-progress").hidden =
+      !entered || !/prepar|unavailable|took too long/i.test(value);
+  },
   volume: () => state.volume,
 });
 function refreshMassVoices() {
   const select = $("#mass-voice"),
     value = select.value || state.massVoice;
-  select.replaceChildren(new Option("Automatic · device voices", ""));
+  select.replaceChildren(new Option("Cast voices · George & Heart", ""));
   for (const v of massVoice.voices())
     select.add(new Option(`${v.name} · ${v.lang}`, v.voiceURI));
   if ([...select.options].some((o) => o.value === value)) select.value = value;
@@ -1237,12 +1235,24 @@ function refreshMassVoices() {
   )
     massVoice.resume();
 }
-window.speechSynthesis?.addEventListener("voiceschanged", refreshMassVoices);
+
 refreshMassVoices();
 $("#mass-voice").onchange = (e) => {
   state.massVoice = e.target.value;
   save();
 };
+$("#speech-compute").value = ["auto", "wasm", "webgpu"].includes(
+  state.speechCompute,
+)
+  ? state.speechCompute
+  : "auto";
+$("#speech-compute").onchange = (e) => {
+  state.speechCompute = e.target.value;
+  save();
+  massVoice.pause();
+  massVoice.client.reset();
+};
+$("#voice-preview").onclick = () => massVoice.preview();
 $("#mass-spoken").checked = state.massSpoken;
 $("#mass-spoken").onchange = (e) => {
   state.massSpoken = e.target.checked;
@@ -1292,8 +1302,15 @@ function massStage(index) {
         "English text is not yet available. Read the verified French text in the Book of hours, or continue when ready.";
       return;
     }
+    const book = en.reference.replace(/\s+\d+:.*/, "");
+    const introduction =
+      index === 7
+        ? `A reading from the holy Gospel according to ${book}.`
+        : index === 4
+          ? "A psalm."
+          : `A reading from ${book}.`;
     parts = [
-      say(index === 7 ? "Priest" : "Lector", `${en.reference}. ${en.text}`),
+      say(index === 7 ? "Priest" : "Lector", `${introduction} ${en.text}`),
     ];
     if (index !== 4)
       parts.push(

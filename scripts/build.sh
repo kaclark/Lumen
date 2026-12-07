@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v emcc >/dev/null || { echo 'Install Emscripten or use docker compose up -d --build --wait'; exit 1; }
 mkdir -p dist
+if [ ! -f dist/speech/worker.js ]; then
+ npm ci --prefix speech --ignore-scripts
+ npm run --prefix speech build -- "$PWD/dist/speech"
+fi
 python3 scripts/bake-occlusion.py
 python3 scripts/embed-shaders.py
 cp -R web/. dist/
@@ -19,6 +23,9 @@ root=Path('dist'); h=hashlib.sha256()
 paths=[]
 for p in sorted(root.rglob('*')):
  if p.is_file() and p.name!='sw.js':
-  paths.append('./'+p.relative_to(root).as_posix());h.update(p.read_bytes())
+  relative=p.relative_to(root).as_posix()
+  if not relative.startswith('speech/'):
+   paths.append('./'+relative)
+  h.update(p.read_bytes())
 sw=root/'sw.js';sw.write_text(sw.read_text().replace('__VERSION__',h.hexdigest()[:16]).replace('__ASSETS__',json.dumps(['./']+paths)))
 PY

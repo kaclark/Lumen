@@ -11,19 +11,24 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.add_init_script("""
-      localStorage.setItem('lumen-date','2026-12-06');
-      window.testSpeech={calls:[], current:null, cancels:0};
-      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
-      Object.defineProperty(window,'speechSynthesis',{value:{
-        getVoices:()=>[
-          {name:'Device English',lang:'en-US',localService:true,voiceURI:'device-en'},
-          {name:'Online English',lang:'en-US',localService:false,voiceURI:'remote-en'}],
-        addEventListener:()=>{},
-        speak:u=>{testSpeech.calls.push({text:u.text, voice:u.voice.voiceURI});testSpeech.current=u;},
-        cancel:()=>{testSpeech.cancels++;testSpeech.current=null;}
-      }});
-    """)
+    page.add_init_script("localStorage.setItem('lumen-date','2026-12-06')")
+    page.route(
+        "**/neural-speech.js",
+        lambda route: route.fulfill(
+            content_type="text/javascript",
+            body="""
+      window.testSpeech={calls:[],current:null,finish:null,cancels:0};
+      class NeuralSpeech {
+        async unlock(){}
+        reset(){this.cancel();}
+        async generate(text,voice,compute){testSpeech.calls.push({text,voice});return {text,voice,backend:'wasm'};}
+        play(clip){testSpeech.current=clip;return new Promise(resolve=>testSpeech.finish=resolve);}
+        cancel(){testSpeech.cancels++;testSpeech.current=null;testSpeech.finish?.(false);testSpeech.finish=null;}
+      }
+      window.NeuralSpeech=NeuralSpeech;
+    """,
+        ),
+    )
     # No model calls or paid generation: exercise only the ceremony conductor.
     page.route(
         "**/api/homily**",
@@ -35,7 +40,7 @@ with sync_playwright() as p:
     page.wait_for_function("window.lumenStarted", timeout=120000)
     page.wait_for_function("english?.readings?.length === 4", timeout=90000)
     assert page.evaluate("english.readings.every(r=>r.text && r.source)")
-    assert page.locator("#mass-voice option").count() == 2, "remote voice excluded"
+    assert page.locator("#mass-voice option").count() == 5, "curated neural voices"
     page.locator("#enter").click()
     page.wait_for_function("testSpeech.calls.length>0")
     assert "Father" in page.evaluate("testSpeech.calls[0].text")
@@ -43,11 +48,11 @@ with sync_playwright() as p:
     assert page.evaluate("document.querySelector('#music').paused"), (
         "no ambient under speech"
     )
-    page.wait_for_function("Module._cathedral_stat(11)>0")
+    page.wait_for_function("Module._cathedral_stat(11)===0")
     assert page.evaluate("Module._cathedral_stat(11)") < 60000, (
-        "bounded separate character mesh"
+        "placeholder figures removed"
     )
-    page.evaluate("testSpeech.current.onend()")
+    page.evaluate("testSpeech.finish(true)")
     page.wait_for_function("testSpeech.current?.text === 'Amen.'")
     page.locator("#book-open").click()
     assert page.evaluate("testSpeech.current===null"), "dialog cancels device speech"
@@ -70,7 +75,7 @@ with sync_playwright() as p:
     page.locator("#next-stage").click()
     page.wait_for_function("Module._cathedral_stat(4)===3")
     page.wait_for_function("testSpeech.current?.text.includes('Isaiah')")
-    assert page.evaluate("testSpeech.current.voice.voiceURI") == "device-en"
+    assert page.evaluate("testSpeech.current.voice") == "af_heart"
     assert page.evaluate("document.querySelector('#music').paused")
     page.evaluate(
         'Module._cathedral_view(1);Module._cathedral_look(0,150);document.querySelector("#toast").hidden=true;document.body.classList.add("immersive")'
@@ -99,16 +104,18 @@ with sync_playwright() as p:
     page.evaluate("audioContext.resume = window.originalResume")
     page.locator("#leave").click()
     assert page.evaluate("testSpeech.current===null")
-    # Missing voices must fall back to captions, not select a remote synthesizer.
-    page.evaluate("speechSynthesis.getVoices=()=>[]")
+    # A failed neural model must not fall back to the rejected system voice.
+    page.evaluate(
+        "() => {NeuralSpeech.prototype.generate=async()=>{throw Error('Inference fixture failed')};}"
+    )
     page.locator("#enter").click()
     assert page.evaluate("testSpeech.current===null")
-    assert (
-        "No installed English voice"
-        in page.locator("#mass-voice-status").text_content()
+    page.wait_for_function(
+        "document.querySelector('#mass-voice-status').textContent.includes('Inference fixture failed')"
     )
+    assert "no system voice" in page.locator("#mass-voice-status").text_content()
     assert not errors, errors
     print(
-        "Passed WebKit: local English voices, scripture provenance, speech cancellation/resume, stage clock, seasonal omission, choir placement, animated mesh budget, GL and no-voice fallback."
+        "Passed WebKit: neural English voices, scripture provenance, speech cancellation/resume, stage clock, seasonal omission, choir placement, placeholder removal, GL and model failure captions."
     )
     browser.close()

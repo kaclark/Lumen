@@ -292,6 +292,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header(
             "Permissions-Policy", "camera=(), microphone=(), geolocation=()"

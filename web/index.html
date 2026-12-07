@@ -105,6 +105,7 @@
         <div class="eyebrow" id="stage-label">IN CONTEMPLATION</div>
         <h2 id="stage-title">Be still, and know.</h2>
         <p id="stage-caption">A chapel of light and sound.</p>
+        <p id="voice-progress" class="small" role="status" hidden></p>
         <button id="next-stage" class="text-button">
           Continue the liturgy ＋
         </button>
@@ -257,7 +258,7 @@
       ></label>
       <p id="gpu-info" class="muted">Initializing client GPU…</p>
       <label class="checkbox"
-        ><input type="checkbox" id="narration" /> Read scripture and reflections
+        ><input type="checkbox" id="narration" /> Read English reflections
         aloud</label
       >
       <label class="checkbox"
@@ -265,16 +266,27 @@
         English speech & choir</label
       >
       <label
-        >Installed English voice<select id="mass-voice">
-          <option value="">Automatic · device voices</option>
+        >Natural voice<select id="mass-voice">
+          <option value="">Cast voices · George & Heart</option>
         </select></label
       >
+      <label
+        >Voice processing<select id="speech-compute">
+          <option value="auto">Automatic · GPU when available</option>
+          <option value="wasm">WebAssembly · leave GPU for the chapel</option>
+          <option value="webgpu">WebGPU · accelerated speech</option>
+        </select></label
+      >
+      <button id="voice-preview">Listen to this voice</button>
       <p id="mass-voice-status" class="small" role="status">
-        English speech uses installed device voices. Choir recordings sound only
-        at their place in Mass. Scripture uses public-domain English study
-        translations; the book retains the French lectionary. The daily Collect,
-        Eucharistic prayer and Communion remain contemplative pauses. This
-        guided presentation does not yet contain every spoken text of Mass.
+        Natural voices are generated on your device. First use prepares a 93 MB
+        WebAssembly model or a 326 MB WebGPU model, plus the speech runtime.
+        Downloads are cached when browser storage permits. Captions stay
+        available while it prepares.
+      </p>
+      <p class="small">
+        English study translations accompany the French lectionary. The Collect,
+        Eucharistic prayer and Communion retain contemplative pauses.
       </p>
       <label class="checkbox"
         ><input type="checkbox" id="auto-continue" checked /> Let the liturgy
@@ -366,6 +378,7 @@
     <div id="toast" role="status" hidden></div>
     <audio id="music" preload="metadata" loop src="audio/rorate.ogg"></audio>
     <script src="startup.js"></script>
+    <script src="neural-speech.js"></script>
     <script src="mass.js"></script>
     <script src="app.js"></script>
     <script async src="engine.js"></script>
