@@ -200,7 +200,7 @@
       </div>
       <h2>Light & atmosphere</h2>
       <label
-        >Hour of light
+        >Daylight
         <input
           id="sun"
           type="range"
@@ -219,6 +219,29 @@
           value="0.85"
           step="0.05" /></label
       ><label
+        >Exposure<input
+          id="exposure"
+          type="range"
+          min="0.5"
+          max="3"
+          value="1.6"
+          step="0.05"
+      /></label>
+      <label
+        >Light through incense<input
+          id="rays"
+          type="range"
+          min="0"
+          max="3"
+          value="1.2"
+          step="0.05"
+      /></label>
+      <div class="lighting-presets">
+        <button data-light-preset="radiance">Radiance</button
+        ><button data-light-preset="vespers">Vespers</button
+        ><button data-light-preset="incense">Incense</button>
+      </div>
+      <label
         >Rendering quality<select id="quality">
           <option value="0">Gentle · lower GPU load</option>
           <option value="1" selected>Beautiful · balanced</option>
@@ -285,8 +308,11 @@
       <p>
         Built in C11, Lua, SDL2, and WebAssembly. Geometry, stained glass,
         projected light, haze, and bloom render on the client GPU through WebGL.
-        Colored lighting uses analytical ray projection and pillar occlusion,
-        with layered light shafts. No hardware ray tracing is claimed.
+        A million-triangle interior, photographed materials, physical metallic
+        lighting, geometry shadows, polished marble reflections, and shadowed
+        volumetric sunlight render through WebGL2. Light is accumulated in HDR
+        where supported. The ornament is an imagined Baroque interpretation,
+        rather than a claim about Notre-Dame’s historical furnishings.
       </p>
       <p>
         <a
@@ -299,7 +325,14 @@
         >
       </p>
       <div id="recording-credits"></div>
-<p class="small">Software and fonts: <a href="licenses/lua.txt">Lua license</a> · <a href="licenses/sdl.txt">SDL2 license</a> · <a href="fonts/OFL-Cormorant.txt">Cormorant Garamond license</a> · <a href="fonts/OFL-Manrope.txt">Manrope license</a></p>
+      <h3>Stone, paint & gilding</h3>
+      <div id="material-credits"></div>
+      <p class="small">
+        Software and fonts: <a href="licenses/lua.txt">Lua license</a> ·
+        <a href="licenses/sdl.txt">SDL2 license</a> ·
+        <a href="fonts/OFL-Cormorant.txt">Cormorant Garamond license</a> ·
+        <a href="fonts/OFL-Manrope.txt">Manrope license</a>
+      </p>
     </dialog>
     <div id="toast" role="status" hidden></div>
     <audio id="music" preload="metadata" loop src="audio/rorate.ogg"></audio>

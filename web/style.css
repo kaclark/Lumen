@@ -952,3 +952,14 @@ body.immersive {
     display: none;
   }
 }
+
+.lighting-presets {
+  display: flex;
+  gap: 8px;
+  margin: 22px 0;
+}
+.lighting-presets button {
+  flex: 1;
+  font-size: 12px;
+  padding: 12px 8px;
+}

@@ -1,6 +1,6 @@
 # Lumen · A Cathedral Experience
 
-A locally hosted, installable PWA built in the manner of **Erim-Strike**: a **C11 engine, embedded Lua, SDL2, and WebAssembly**, with a browser shell. Cathedral geometry and lighting render on the **client GPU through WebGL**. No runtime game-engine CDN or external model assets are required.
+A locally hosted, installable PWA built in the manner of **Erim-Strike**: a **C11 engine, embedded Lua, SDL2, and WebAssembly**, with a browser shell. Cathedral geometry and lighting render on the **client GPU through WebGL2**. No runtime game-engine CDN or external model assets are required.
 
 ## Run with Docker
 
@@ -10,7 +10,7 @@ docker compose up -d --build --wait
 
 Open **http://localhost:8088**. The port is bound to loopback. To use another port, set `CATHEDRAL_PORT=8090` in `.env`. Stop with `docker compose down`; the named data volume preserves calendar responses and model receipts. Re-run the build command after changing source files.
 
-`Dockerfile` compiles the C/Lua engine with pinned Emscripten 7.0.1, then serves the PWA and local API from an unprivileged Python container with a read-only root filesystem. The API and static assets share an origin. No Node runtime is needed.
+`Dockerfile` compiles the C/Lua engine with digest-pinned Emscripten 7.0.1, then serves the PWA and local API from an unprivileged Python container with a read-only root filesystem. The API and static assets share an origin. No Node runtime is needed.
 
 ## The experience
 
@@ -26,9 +26,13 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 ## Client rendering
 
-The procedural scene has more than 100,000 triangles: clustered columns, pointed arcades, three elevations, vault ribs, clerestory lancets, roses, a polygonal chevet, organ pipes, candles, chandeliers, choir stalls, seating, and a sanctuary. Geometry is built once in C and uploaded to GPU buffers. GLES2 shaders supply masonry, patterned stained glass, analytical colored floor projections, pillar occlusion, depth-tested light shafts, and depth-limited volumetric ray marching through window light. A postprocessing pass adds bloom, tone mapping, subtle grain, and a vignette.
+The interior now contains **1,048,860 triangles**, approximately **10× the first version**. Turned column bases, fluting, acanthus capitals, layered archivolts, foliated vault bosses, lierne ribs, curving rose tracery, chapel statues, elaborate choir stalls, a monumental vine-wrapped baldachin, a gilded sunburst, filigree chandeliers, organ carvings, and framed Baroque art are generated in C. Quads are compacted into indexed GPU geometry to reduce vertex-buffer memory by one third while retaining every triangle.
 
-This is an original, stylized procedural interpretation, **not a survey-accurate Notre-Dame reconstruction or Assassin’s Creed Unity fidelity**. No Ubisoft assets are used. The Gothic structure and Baroque-inspired atmosphere intentionally combine eras. Lighting is a WebGL approximation; it does not use hardware ray tracing. The model is one navigable interior scene; there is no exterior or multiplayer.
+The **WebGL2** renderer uses photographed stone, OpenGL normal maps, marble, and wood; GGX metallic lighting; a 2048² geometry shadow map; polished-floor screen-space reflections; animated dust and candlelight; shadowed window-defined volumetric sunlight with a separate half-resolution pass and depth-aware filtering; and a four-pass separable bloom filter. Linear light accumulates in RGBA16F HDR where supported, followed by ACES-style tone mapping and display gamma. The renderer falls back to an ordinary color buffer when floating-point rendering is unavailable. Beautiful quality uses up to 2× MSAA; Radiant uses up to 4× where the GPU supports it. Gentle disables MSAA and reflections and reduces volumetric samples and resolution.
+
+Settings offer daylight, exposure, bloom, incense light, and **Radiance / Vespers / Incense** lighting presets. The wider architectural field of view and sanctuary viewpoint frame the whole canopy. The original liturgy, music, walking controls, and offline behavior continue to use the same engine.
+
+This remains an original procedural interpretation, **not a survey-accurate Notre-Dame reconstruction or Assassin’s Creed Unity fidelity**. The Gothic structure and imagined Baroque ornament intentionally combine eras. The artwork and furniture are creative placements, not claims about Notre-Dame’s collection. Screen-space reflections and analytical window transmission are approximations; this is not a path tracer. The model is one navigable interior scene.
 
 Architectural reference: [Notre-Dame’s published plans and dimensions](https://www.notredamedeparis.fr/en/understand/architecture/plans/) and [interior architecture](https://www.notredamedeparis.fr/en/understand/architecture/interior-architecture/).
 
@@ -70,6 +74,10 @@ For another OpenAI-compatible provider use its `/v1/chat/completions` URL, `MODE
 
 After the first successful online visit, the service worker caches the complete static app, engine, fonts, icons, and recordings. Wait for the offline-ready message before disconnecting. Previously visited liturgical dates remain in browser storage, while the server also retains its calendar cache. A new date needs internet access. Model generation needs the Docker server and a reachable model provider. Installing is browser dependent: use the Install button when offered, or your browser’s Add to Home Screen / install menu. HTTPS or localhost is required for service workers.
 
+## Physical materials and artwork
+
+Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: White Sandstone Bricks (albedo and normal), Marble 01, and Wood Table. The framed painting is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce these downloads. All maps and artwork join the PWA’s offline cache.
+
 ## Recording provenance
 
 Unmodified source recordings are bundled in `web/audio/`. The in-app credits and [`web/data/recordings.json`](web/data/recordings.json) give original pages, artists, license links, byte counts, and file hashes. Playback reverberation is optional and applied in real time.
@@ -99,7 +107,11 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 
 ## Source map
 
-- `src/cathedral.c`: C geometry, GLES2 shaders, camera, collision, and Lua-driven liturgy.
+- `src/cathedral.c`: C geometry, camera, collision, and Lua-driven liturgy.
+- `src/ornament.h`: carved capitals, scrollwork, statues, tracery, canopy, and other Baroque geometry.
+- `src/renderer.h`: WebGL2 materials, indexed mesh upload, shadow map, HDR, MSAA, and bloom.
+- `src/shaders/`: readable GLSL for physical materials, shadows, volume integration, reflections, and postprocessing.
+- `scripts/embed-shaders.py`: embeds GLSL into the C build without runtime shader downloads.
 - `gameplay/liturgy.lua`: pacing for Mass, Vespers, Compline, and Miserere meditation.
 - `web/`: PWA interface, recordings, fonts, bundled liturgy, and offline worker.
 - `server/app.py`: local static host, calendar cache, model adapter, sequential work queue, and provenance.

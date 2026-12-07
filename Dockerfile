@@ -1,5 +1,5 @@
-ARG EMSCRIPTEN_VERSION=7.0.1
-FROM emscripten/emsdk:${EMSCRIPTEN_VERSION} AS build
+ARG EMSCRIPTEN_IMAGE=emscripten/emsdk:7.0.1@sha256:73aece2e0ab748487945ad117b79fc4d277e9f656e54fc800a9b1a0a6562715b
+FROM ${EMSCRIPTEN_IMAGE} AS build
 WORKDIR /src
 COPY scripts/ scripts/
 COPY src/ src/
@@ -7,7 +7,7 @@ COPY vendor/ vendor/
 COPY gameplay/ gameplay/
 COPY web/ web/
 RUN bash scripts/build.sh
-FROM python:3.13-alpine
+FROM python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 WORKDIR /app
 COPY --from=build /src/dist/ dist/
 COPY server/ server/

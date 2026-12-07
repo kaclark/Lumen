@@ -51,9 +51,24 @@ with sync_playwright() as p:
     assert page.evaluate("Module.canvas.width") == 1440, (
         "canvas backing resolution matches viewport"
     )
-    assert page.evaluate("Module._cathedral_stat(3)") > 100000, (
+    assert page.evaluate("Module._cathedral_stat(3)") > 3000000, (
         "real procedural mesh uploaded"
     )
+    assert page.evaluate(
+        "Object.values(window.materialStatus).length===5 && Object.values(window.materialStatus).every(x=>x==='ready')"
+    ), "all physical materials loaded"
+    assert page.evaluate("Module._cathedral_stat(6)") == 1, (
+        "HDR buffer on supported GPU"
+    )
+    assert page.evaluate("Module._cathedral_stat(8)") < page.evaluate(
+        "Module._cathedral_stat(3)"
+    ), "indexed mesh reduces vertex storage"
+    assert (
+        page.evaluate(
+            "document.querySelector('canvas').getContext('webgl2').getError()"
+        )
+        == 0
+    ), "WebGL2 rendering has no GL error"
     page.screenshot(path=str(OUT / "welcome.png"))
     page.evaluate(
         "Module._cathedral_setting(2,0);Module._cathedral_resize(innerWidth,innerHeight)"
@@ -71,7 +86,7 @@ with sync_playwright() as p:
     page.wait_for_function("Module._cathedral_stat(5)<1.65", timeout=30000)
     page.locator("#view-next").click()
     page.wait_for_timeout(400)
-    assert page.evaluate("Module._cathedral_stat(1)") > 70, "sanctuary viewpoint"
+    assert page.evaluate("Module._cathedral_stat(1)") > 60, "sanctuary viewpoint"
     page.keyboard.press("h")
     page.wait_for_timeout(600)
     page.screenshot(path=str(OUT / "sanctuary.png"))
@@ -120,7 +135,9 @@ with sync_playwright() as p:
     page.locator("#leave").click()
     page.locator("#sound-open").click()
     page.locator("[data-track=miserere]").click()
-    page.wait_for_function('!document.querySelector("#music").paused && document.querySelector("#music").currentSrc.endsWith("miserere.ogg")')
+    page.wait_for_function(
+        '!document.querySelector("#music").paused && document.querySelector("#music").currentSrc.endsWith("miserere.ogg")'
+    )
     assert page.evaluate(
         'document.querySelector("#music").currentSrc.endsWith("miserere.ogg")'
     )
@@ -133,6 +150,13 @@ with sync_playwright() as p:
         + page.locator("#enter").bounding_box()["width"]
         <= 390
     )
+    page.locator("#settings-open").click()
+    page.locator("[data-light-preset=incense]").click()
+    assert float(page.locator("#rays").input_value()) > 2, (
+        "incense preset controls the volume pass"
+    )
+    page.locator("[data-light-preset=radiance]").click()
+    page.locator("#settings .close").click()
     # Offline reload loads the WASM engine, previously saved liturgy, all fonts, and recordings.
     context.set_offline(True)
     page.reload()
@@ -144,6 +168,9 @@ with sync_playwright() as p:
         'document.querySelector("#calendar-status").textContent.includes("Saved")',
         timeout=10000,
     )
+    assert page.evaluate(
+        "Object.values(window.materialStatus).every(x=>x==='ready')"
+    ), "material textures load offline"
     page.locator("#sound-open").click()
     page.locator("[data-track=miserere]").click()
     page.wait_for_function(

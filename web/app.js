@@ -40,6 +40,8 @@ const state = {
   reverb: 0.23,
   sun: 1,
   bloom: 0.85,
+  exposure: 1.6,
+  rays: 1.2,
   quality: 1,
   narration: false,
   auto: true,
@@ -104,20 +106,23 @@ window.Module = {
   onAbort: (message) => {
     document.body.classList.add("engine-failed");
     $("#load-note").textContent =
-      "The GPU engine could not start. Try a browser with WebGL enabled.";
+      "The GPU engine could not start. Try a browser with WebGL2 enabled.";
     console.error(message);
   },
   onRuntimeInitialized: () => {},
 };
 window.engineReady = (vertices) => {
+  if (engine) return;
   engine = true;
   $("#enter").disabled = false;
   $("#enter-label").textContent = "Enter the cathedral";
   $("#load-note").textContent = "A world to enter. A moment to stay.";
   $("#gpu-info").textContent =
-    `Client GPU · WebGL · ${Math.round(vertices / 3).toLocaleString()} procedural triangles · C11 / WebAssembly`;
+    `Client GPU · ${Module._cathedral_stat(6) ? "WebGL2 / HDR" : "WebGL2"} · ${Math.round(vertices / 3).toLocaleString()} procedural triangles · C11 / WebAssembly`;
   runtime("setting", 0, state.sun);
   runtime("setting", 1, state.bloom);
+  runtime("setting", 5, state.exposure);
+  runtime("setting", 6, state.rays);
   runtime("setting", 2, state.quality);
   runtime("setting", 4, state.auto ? 1 : 0);
   if (current) setVest();
@@ -618,6 +623,8 @@ for (const [id, name] of [
   ["reverb", "reverb"],
   ["sun", "sun"],
   ["bloom", "bloom"],
+  ["exposure", "exposure"],
+  ["rays", "rays"],
   ["quality", "quality"],
 ]) {
   $("#" + id).value = state[name];
@@ -628,6 +635,8 @@ for (const [id, name] of [
     if (id === "reverb" && wet) wet.gain.value = state.reverb;
     if (id === "sun") runtime("setting", 0, state.sun);
     if (id === "bloom") runtime("setting", 1, state.bloom);
+    if (id === "exposure") runtime("setting", 5, state.exposure);
+    if (id === "rays") runtime("setting", 6, state.rays);
     if (id === "quality") {
       runtime("setting", 2, state.quality);
       resize();
@@ -995,3 +1004,42 @@ navigator.serviceWorker?.addEventListener("message", (e) => {
     toast("The cathedral and sacred recordings are ready offline.");
 });
 loadLiturgy();
+
+fetch("data/materials.json")
+  .then((r) => r.json())
+  .then((items) => {
+    const target = document.querySelector("#material-credits");
+    for (const item of items) {
+      const p = document.createElement("div");
+      p.className = "credit";
+      p.append(
+        text("strong", item.title),
+        text("p", item.provider + " · " + item.license),
+      );
+      if (item.changes) p.append(text("p", item.changes));
+      const link = text("a", "Source & attribution");
+      link.href = item.source;
+      link.target = "_blank";
+      link.rel = "noopener";
+      p.append(link);
+      target.append(p);
+    }
+  })
+  .catch(() => {});
+const lightPresets = {
+  radiance: { sun: 1.25, bloom: 0.75, exposure: 1.6, rays: 1.25 },
+  vespers: { sun: 0.1, bloom: 0.9, exposure: 1.6, rays: 0.4 },
+  incense: { sun: 0.85, bloom: 1.05, exposure: 1.45, rays: 2.1 },
+};
+document.querySelectorAll("[data-light-preset]").forEach(
+  (button) =>
+    (button.onclick = () => {
+      const preset = lightPresets[button.dataset.lightPreset];
+      for (const [key, value] of Object.entries(preset)) {
+        const input = document.getElementById(key);
+        input.value = value;
+        input.dispatchEvent(new Event("input"));
+      }
+      toast(button.textContent + " light");
+    }),
+);
