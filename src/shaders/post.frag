@@ -6,6 +6,7 @@ uniform sampler2D uTex,uGlow,uVolume;
 uniform vec2 uSize;
 uniform float uTime,uBloom,uSun,uQuality,uExposure,uRays;
 uniform vec3 uEye,uForward,uRight,uUp;
+uniform int uIllustrated;
 uniform mat4 uVP;
 #include "common.glsl"
 vec3 direction(vec2 q){return normalize(uForward+uRight*(q.x-.5)*1.0190509*uSize.x/uSize.y+uUp*(q.y-.5)*1.0190509);}
@@ -19,6 +20,16 @@ void main(){
  // A very soft anamorphic highlight, rather than a screen-space graphic flare.
  C+=(texture(uGlow,uv+vec2(.014,0)).rgb+texture(uGlow,uv-vec2(.014,0)).rgb)*uBloom*.07;
  C=aces(C*uExposure);C=pow(C,vec3(1./2.2));
+ if(uIllustrated==1){
+   vec2 pixel=1.2/uSize;float depth=scene.a,edge=0.;
+   edge=max(edge,abs(depth-texture(uTex,uv+vec2(pixel.x,0)).a));
+   edge=max(edge,abs(depth-texture(uTex,uv-vec2(pixel.x,0)).a));
+   edge=max(edge,abs(depth-texture(uTex,uv+vec2(0,pixel.y)).a));
+   edge=max(edge,abs(depth-texture(uTex,uv-vec2(0,pixel.y)).a));
+   float ink=smoothstep(.012,.05,edge/max(depth,.015));
+   float luma=dot(C,vec3(.2126,.7152,.0722));C=mix(vec3(luma),C,1.18);
+   C=floor(clamp(C,0.,1.)*10.+.5)/10.;C=mix(C,vec3(.025,.018,.014),ink*.9);
+ }
  float vignette=1.-.24*pow(length((uv-.5)*vec2(1.,.85)),1.4);C*=vignette;
  C+=(hash31(vec3(gl_FragCoord.xy,fract(uTime)))-.5)/700.;frag=vec4(C,1);
 }

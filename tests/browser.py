@@ -20,10 +20,11 @@ candidates = [
 ]
 exe = next((x for x in candidates if x and Path(x).exists()), None)
 with sync_playwright() as p:
-    browser = p.chromium.launch(
+    browser_type = p.webkit if os.getenv("BROWSER") == "webkit" else p.chromium
+    browser = browser_type.launch(
         headless=True,
-        executable_path=exe,
-        args=[
+        **({} if os.getenv("BROWSER") == "webkit" else {"executable_path": exe}),
+        args=[] if os.getenv("BROWSER") == "webkit" else [
             "--enable-webgl",
             "--use-angle=swiftshader",
             "--enable-unsafe-swiftshader",
@@ -48,8 +49,8 @@ with sync_playwright() as p:
     page.evaluate("navigator.serviceWorker.ready")
     page.wait_for_function("!!navigator.serviceWorker.controller")
     page.wait_for_timeout(1000)
-    assert page.evaluate("Module.canvas.width") == 1224, (
-        "balanced mode caps backing resolution"
+    assert page.evaluate("Module.canvas.width") == 1440, (
+        "balanced mode preserves native CSS resolution"
     )
     assert 150000 < page.evaluate("Module._cathedral_stat(3)") < 750000, (
         "detailed chapel stays inside its geometry budget"

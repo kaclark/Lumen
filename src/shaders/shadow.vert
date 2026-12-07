@@ -5,4 +5,4 @@ layout(location=4) in float aM;
 layout(location=5) in float aCast;
 uniform mat4 uVP;
 flat out int material;flat out int caster;
-void main(){material=int(aM+.5);caster=int(aCast+.5);gl_Position=uVP*vec4(aP,1);}
+void main(){material=int(aM+.5);caster=aCast>0.?1:0;gl_Position=uVP*vec4(aP,1);}

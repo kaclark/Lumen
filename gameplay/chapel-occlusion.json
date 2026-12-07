@@ -1,0 +1,8 @@
+{
+  "sourceDigest": "5e8849ee812b5f8e0ac89587c46914f7017ae2bd874eb8fb3ab79bda28785b0b",
+  "sha256": "23fb43b52597f4c326c03be9ca9ff20c112760f73146425820dce536838ebfd9",
+  "vertices": 617790,
+  "raysPerVertex": 20,
+  "bytes": 617794,
+  "method": "Cosine-weighted hemisphere visibility, 1.25 metre radius, BVH triangle intersections; artistic static contact shading, not measured lighting."
+}

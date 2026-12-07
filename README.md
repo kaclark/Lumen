@@ -30,14 +30,16 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 The scene is an **original 10 × 18 × 11.5 metre Baroque chapel**, rebuilt from photographic study of [Würzburg’s Hofkirche](https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm) and [Munich’s Asamkirche](https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG). Paired rose marble columns, deep charcoal/white/gold cornices, scalloped balustraded galleries, recessed side altars, sculpted acanthus panels, floral swags and cartouches replace the former plain room. A large painted vault and altar lunette complete the composition. The photographs guide the materials and architectural vocabulary; this is not a measured replica.
 
-The chapel contains **166,822 triangles** (previous chapel: 172,650). Indexed geometry occupies **19.35 MB** of GPU buffers. Fine ornamental detail uses one shared RGBA atlas over shallow sculpted meshes, rather than thousands of individual decorative objects. Depth is artistically estimated from the atlas, not a scan. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, surface winding and quad indexing.
+The chapel contains **205,930 triangles**. Indexed geometry occupies **23.89 MB** of GPU buffers. Fine ornamental detail uses one shared RGBA atlas over shallow sculpted meshes, rather than thousands of individual decorative objects. Depth is artistically estimated from the atlas, not a scan. The mesh includes bevelled mouldings and subdivided floor/vault surfaces for contact shading. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, surface winding and quad indexing.
 Rendering costs are bounded as well as geometry:
 
-- **Balanced** uses 85% viewport resolution, capped at 1440 × 900, with up to 2× MSAA; Gentle uses 65% and no MSAA. Radiant uses at most native resolution and enables floor reflections.
+- **Beautiful** preserves native CSS resolution and accounts for Retina displays up to 1.5×, capped at **1920 × 1200**, with up to 2× MSAA. **Radiant** uses up to 2× display density, capped at **2560 × 1600**, and adds floor screen-space reflections. **Gentle** uses 70% CSS resolution and no MSAA. The settings show the actual pixel dimensions.
 - Visiting renders at most **30 fps**; the entrance and paused dialogs render at most **4 fps**. Hidden documents stop drawing.
 - Static directional shadows use a **1024² map** fitted to the chapel, improving effective detail despite the smaller texture.
 - Incense light integrates **8 samples at quarter resolution** in Balanced, rather than 32 at half resolution. Gentle uses 6 samples; Radiant uses 16. Bloom uses two half-resolution passes instead of four.
-- Materials retain GGX shading, marble and photographed wood, HDR where supported and tone mapping. Costly stone parallax, depth-derived ambient occlusion, and layered procedural noise have been removed. Floor reflections are reserved for Radiant.
+- Bevelled stone/wood edges catch highlights. GGX materials use a **64² six-face HDR room probe**, captured once after textures load, with parallax correction and roughness-dependent reflection blur. All profiles get room reflections; Radiant adds screen-space floor reflections.
+- **Contact shading is baked during the build**: a native C BVH traces 20 cosine-weighted rays per sampled mesh vertex over a 1.25 m radius. The checked-in bake is reused when its geometry and baker hashes match. No runtime AO ray tracing or screen-space AO is needed. `python3 scripts/bake-occlusion.py --force` regenerates it.
+- **Natural · stone & light** remains the default. Settings also offer **Illustrated · ink & gold**, with ink contours, stepped shading, hatching and a graphic-novel palette. This is a deliberate stylized alternative, not a claim of photorealism.
 - Old saved cathedral settings migrate once to the Balanced chapel profile with revised lighting; audio and liturgical preferences persist.
 
 These are measured mesh counts and explicit rendering limits, not a claim about frame rate or power on every device. Liturgy, official readings, sequential reflections, music and offline installation continue to use the C/Lua/WebAssembly engine.
@@ -128,3 +130,5 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 - `Dockerfile`, `compose.yml`: reproducible local build and service, port 8088.
 
 Safari startup checks: `uv run --with playwright python tests/startup.py` uses an explicitly installed Playwright WebKit browser. It covers fresh startup, corrupt preferences, blocked storage, shader failure reporting and cache recovery with preference preservation. Install the test browser explicitly with `uv run --with playwright python -m playwright install webkit` if needed.
+
+Rendering regression checks: `uv run --with playwright python tests/render.py`. Full browser flows can use Safari’s engine with `BROWSER=webkit uv run --with playwright python tests/browser.py`. The new ray-tracer tests compare known hits, misses and open/occluded hemispheres.

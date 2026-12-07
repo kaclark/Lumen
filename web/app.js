@@ -54,6 +54,7 @@ const state = {
   exposure: 1.2,
   rays: 0.65,
   quality: 1,
+  artStyle: 0,
   narration: false,
   auto: true,
   ...savedSettings(),
@@ -133,6 +134,7 @@ window.Module = {
 };
 window.engineReady = (vertices) => {
   if (engine) return;
+  Module._cathedral_environment();
   engine = true;
   $("#enter").disabled = false;
   $("#enter-label").textContent = "Enter the chapel";
@@ -144,6 +146,7 @@ window.engineReady = (vertices) => {
   runtime("setting", 5, state.exposure);
   runtime("setting", 6, state.rays);
   runtime("setting", 2, state.quality);
+  runtime("setting", 7, state.artStyle);
   runtime("setting", 4, state.auto ? 1 : 0);
   if (current) setVest();
   resize();
@@ -153,7 +156,11 @@ window.engineReady = (vertices) => {
   $("#startup-recovery").hidden = true;
 };
 function resize() {
-  if (engine) runtime("resize", innerWidth, innerHeight);
+  if (engine) {
+    const pixels = Math.min(devicePixelRatio || 1, state.quality === 0 ? 1 : state.quality === 2 ? 2 : 1.5);
+    runtime("resize", Math.round(innerWidth * pixels), Math.round(innerHeight * pixels));
+    $("#render-resolution").textContent = `${canvas.width} × ${canvas.height} pixels · 30 fps limit`;
+  }
 }
 addEventListener("resize", resize);
 canvas.addEventListener("webglcontextlost", (e) => {
@@ -650,6 +657,7 @@ for (const [id, name] of [
   ["exposure", "exposure"],
   ["rays", "rays"],
   ["quality", "quality"],
+  ["art-style", "artStyle"],
 ]) {
   $("#" + id).value = state[name];
   $("#" + id).oninput = (e) => {
@@ -661,6 +669,7 @@ for (const [id, name] of [
     if (id === "bloom") runtime("setting", 1, state.bloom);
     if (id === "exposure") runtime("setting", 5, state.exposure);
     if (id === "rays") runtime("setting", 6, state.rays);
+    if (id === "art-style") runtime("setting", 7, state.artStyle);
     if (id === "quality") {
       runtime("setting", 2, state.quality);
       resize();

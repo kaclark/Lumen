@@ -68,7 +68,7 @@ static void vertex(V p, V n, float u, float v) {
   a->uv[0] = u;
   a->uv[1] = v;
   a->m = mat;
-  a->caster = casts;
+  a->caster = casts ? 1.f : -1.f;
 }
 static void quad(V a, V b, V c, V d, float u0, float v0, float u1, float v1) {
   V n = norm(cross(sub(b, a), sub(c, a)));
@@ -127,10 +127,11 @@ static void scene(void) { chapelScene(); }
 #include "shaders.h"
 static GLuint prog, post, shadowProg, blurProg, vbo, ibo, screenbuf, fbo, tex,
     depthbuf;
+static GLuint environmentTex;
 static GLuint materialTex[6], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
 static GLuint msaaFbo, msaaColor, msaaDepth, volumeProg, volumeBlurProg,
     volumeFbo[2], volumeTex[2];
-static int samples;
+static int samples, illustrated;
 static unsigned renderedFrames;
 static float lightVP[16];
 static int hdr;
@@ -232,8 +233,9 @@ static void vpMatrix(float *out) {
   mul(out, p, v);
 }
 API void cathedral_resize(int w, int h) {
-  float ratio = quality == 0 ? .65f : quality == 2 ? 1.f : .85f;
-  ratio = minf(ratio, minf(1440.f / maxf(w, 1), 900.f / maxf(h, 1)));
+  float ratio = quality == 0 ? .70f : 1.f;
+  float limitW=quality==2?2560.f:1920.f,limitH=quality==2?1600.f:1200.f;
+  ratio=minf(ratio,minf(limitW/maxf(w,1),limitH/maxf(h,1)));
   width = (int)maxf(w * ratio, 1);
   height = (int)maxf(h * ratio, 1);
   SDL_SetWindowSize(window, width, height);
@@ -331,6 +333,7 @@ API void cathedral_setting(int id, float v) {
     exposure = clampf(v, .5f, 3);
   if (id == 6)
     rays = clampf(v, 0, 3);
+  if(id==7)illustrated=v>.5f;
 }
 API void cathedral_vest(float r, float g, float b) {
   vest[0] = r;
@@ -408,7 +411,8 @@ static void frame(void) {
   // 30 fps while visiting; 4 fps behind the entrance and paused dialogs.
   if (now - lastDraw < (active ? 1000.0 / 30.0 : 250.0))
     return;
-  lastDraw = now;
+  double interval=active?1000.0/30.0:250.0;
+  lastDraw = now-fmod(now-lastDraw,interval);
   renderedFrames++;
 
   float wallDt = minf((now - last) / 1000, 2.0f);
@@ -488,6 +492,10 @@ static void frame(void) {
     bindTextureUnit(i, materialTex[i]);
     glUniform1i(glGetUniformLocation(prog, samplers[i]), i);
   }
+  glUniform1i(glGetUniformLocation(prog,"uIllustrated"),illustrated);
+  glUniform1i(glGetUniformLocation(prog,"uCapture"),0);
+  glActiveTexture(GL_TEXTURE7);glBindTexture(GL_TEXTURE_CUBE_MAP,environmentTex);
+  glUniform1i(glGetUniformLocation(prog,"uEnvironment"),7);
   bindTextureUnit(6, shadowTex);
   glUniform1i(glGetUniformLocation(prog, "uShadow"), 6);
   bindMesh();
@@ -516,6 +524,7 @@ static void frame(void) {
   bindTextureUnit(1, glowTex[1]);
   bindTextureUnit(2, shadowTex);
   bindTextureUnit(3, volumeTex[0]);
+  glUniform1i(glGetUniformLocation(post,"uIllustrated"),illustrated);
   glUniform1i(glGetUniformLocation(post, "uVolume"), 3);
   glUniform1i(glGetUniformLocation(post, "uTex"), 0);
   glUniform1i(glGetUniformLocation(post, "uGlow"), 1);
@@ -560,6 +569,14 @@ int main(void) {
   volumeBlurProg = program(postVS, volumeBlurFS);
   post = program(postVS, postFS);
   scene();
+  FILE *occlusion=fopen("gameplay/chapel-occlusion.bin","rb");
+  if(!occlusion)fail("Baked chapel lighting is missing");
+  unsigned char header[4];
+  if(fread(header,1,4,occlusion)!=4)fail("Baked chapel lighting is incomplete");
+  unsigned total=header[0]|header[1]<<8|header[2]<<16|header[3]<<24;
+  if(total!=(unsigned)count)fail("Baked chapel lighting does not match the geometry");
+  for(int i=0;i<count;i++){int a=fgetc(occlusion);if(a<0)fail("Baked chapel lighting is truncated");verts[i].caster=copysignf(a/255.f,verts[i].caster);}
+  fclose(occlusion);
   glGenBuffers(1, &vbo);
   glBindBuffer(GL_ARRAY_BUFFER, vbo);
   uploadMesh();

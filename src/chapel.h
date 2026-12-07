@@ -2,6 +2,42 @@
  * Architecture after Hofkirche/Asamkirche photographs; original composition.
  * Relief atlas supplies the fine carving inside real projecting architecture.
  */
+// Rounded stone/wood edges catch light instead of ending in perfect box
+// corners.
+static void dressedBox(float x, float y, float z, float w, float h, float d) {
+  if (minf(w, minf(h, d)) < .105f || h > 8 || w > 9 || d > 15) {
+    box(x, y, z, w, h, d);
+    return;
+  }
+  float r = minf(.035f, minf(w, minf(h, d)) * .19f),
+        half[] = {w * .5f, h * .5f, d * .5f};
+  V center = {x, y + h * .5f, z};
+  for (int face = 0; face < 6; face++) {
+    int axis = face / 2, a = (axis + 1) % 3, b = (axis + 2) % 3;
+    float sign = face % 2 ? 1 : -1;
+    for (int j = 0; j < 3; j++)
+      for (int i = 0; i < 3; i++) {
+        V points[4], normals[4];
+        int is[] = {i, i + 1, i + 1, i}, js[] = {j, j, j + 1, j + 1};
+        for (int k = 0; k < 4; k++) {
+          float p[3] = {0}, q[3],
+                coordsA[] = {-half[a], -half[a] + r, half[a] - r, half[a]},
+                coordsB[] = {-half[b], -half[b] + r, half[b] - r, half[b]};
+          p[axis] = sign * half[axis];
+          p[a] = coordsA[is[k]];
+          p[b] = coordsB[js[k]];
+          for (int n = 0; n < 3; n++)
+            q[n] = clampf(p[n], -half[n] + r, half[n] - r);
+          V inner = {q[0], q[1], q[2]},
+            normal = norm(sub((V){p[0], p[1], p[2]}, inner));
+          points[k] = add(center, add(inner, scale(normal, r)));
+          normals[k] = normal;
+        }
+        smoothQuad(points[0], points[1], points[2], points[3], normals[0],
+                   normals[1], normals[2], normals[3]);
+      }
+  }
+}
 static void chapelGold(void) { col(.72, .49, .19, 2); }
 static void chapelStucco(void) { col(.88, .87, .81, 15); }
 #include "relief-data.h"
@@ -77,7 +113,7 @@ static void roundedFrame(V c, V u, float w, float h, float r) {
 }
 static void marbleColumn(float x, float z, float y, float h, float r) {
   col(.9, .9, .9, 20);
-  box(x, y, z, r * 3, .22f, r * 3);
+  dressedBox(x, y, z, r * 3, .22f, r * 3);
   chapelStucco();
   float base[][2] = {{0, r * 1.4f},
                      {.08f, r * 1.4f},
@@ -101,7 +137,7 @@ static void marbleColumn(float x, float z, float y, float h, float r) {
             (V){side, 0, 0}, (V){0, 1, 0}, r * .47f, 0, 1.25f);
   }
 
-  box(x, y + h + .90f, z, r * 3.2f, .12f, r * 3.2f);
+  dressedBox(x, y + h + .90f, z, r * 3.2f, .12f, r * 3.2f);
   // Orthographic relief supplements the capital's genuine curved silhouette.
   relief((V){x, y + h + .68f, z - r * 1.1f}, (V){1, 0, 0}, (V){0, 1, 0},
          r * 3.1f, .61f, 3);
@@ -114,11 +150,11 @@ static void wallCornice(int s, float y) {
       chapelGold();
     if (i == 4)
       chapelStucco();
-    box(s * (4.95f - depth * .5f), y + i * .055f, 9, depth, height, 18);
+    dressedBox(s * (4.95f - depth * .5f), y + i * .055f, 9, depth, height, 18);
   }
   for (int j = 0; j < 64; j++) {
     chapelGold();
-    box(s * 4.68f, y + .04f, .2f + j * .28f, .16f, .12f, .075f);
+    dressedBox(s * 4.68f, y + .04f, .2f + j * .28f, .16f, .12f, .075f);
   }
 }
 static void chapelWindow(int s, float z) {
@@ -149,20 +185,20 @@ static void chapelBay(int s, float z) {
   V u = {0, 0, 1}, v = {0, 1, 0};
   // Deep dark architectural niche, white marble lining, projecting altar shelf.
   col(.8, .8, .8, 20);
-  box(s * 4.83f, .20f, z, .20f, 4.65f, 3.52f);
+  dressedBox(s * 4.83f, .20f, z, .20f, 4.65f, 3.52f);
   col(.88, .87, .84, 8);
-  box(s * 4.69f, .44f, z, .12f, 4.13f, 3.14f);
+  dressedBox(s * 4.69f, .44f, z, .12f, 4.13f, 3.14f);
   col(.8, .8, .8, 20);
-  box(s * 4.59f, 1.50f, z, .13f, 2.65f, 1.83f);
+  dressedBox(s * 4.59f, 1.50f, z, .13f, 2.65f, 1.83f);
   chapelGold();
   roundedFrame((V){s * 4.48f, 1.48f, z}, u, 1.93f, 2.75f, .062f);
-  relief((V){s * 4.37f, 2.76f, z}, u, v, 1.67f, 2.22f, 0);
+  relief((V){s * 4.50f, 2.76f, z}, u, v, 1.67f, 2.22f, 0);
   for (int t = -1; t <= 1; t += 2)
-    relief((V){s * 4.48f, 2.85f, z + t * 1.34f}, u, v, .62f, 3.1f, 0);
+    relief((V){s * 4.60f, 2.85f, z + t * 1.34f}, u, v, .62f, 3.1f, 0);
   col(.8, .8, .8, 20);
-  box(s * 4.44f, .92f, z, .70f, .25f, 2.78f);
+  dressedBox(s * 4.44f, .92f, z, .70f, .25f, 2.78f);
   chapelStucco();
-  box(s * 4.40f, 1.17f, z, .81f, .12f, 2.88f);
+  dressedBox(s * 4.40f, 1.17f, z, .81f, .12f, 2.88f);
   relief((V){s * 4.02f, .59f, z}, u, v, 2.5f, .68f, 2);
   relief((V){s * 4.37f, 4.63f, z}, u, v, 3.3f, .8f, 2);
   chapelGold();
@@ -180,8 +216,8 @@ static void gallery(int s) {
                         {.29f, .07f}, {.40f, .035f}, {.55f, .065f}};
     lathe(x, 5.48f, z, shape, 6, 10);
     col(.9, .9, .9, 20);
-    box(x, 6.03f, z, .21f, .12f, .35f);
-    box(x, 5.33f, z, .34f, .15f, .35f);
+    dressedBox(x, 6.03f, z, .21f, .12f, .35f);
+    dressedBox(x, 5.33f, z, .34f, .15f, .35f);
   }
   for (int j = 0; j < 3; j++)
     relief((V){s * 4.08f, 5.05f, 3.35f + j * 5.1f}, (V){0, 0, 1}, (V){0, 1, 0},
@@ -210,10 +246,14 @@ static void chapelCeiling(void) {
     float a = i * PI / 48, b = (i + 1) * PI / 48;
     V na = norm((V){-cosf(a) / 4.9f, -sinf(a) / 3.1f, 0}),
       nb = norm((V){-cosf(b) / 4.9f, -sinf(b) / 3.1f, 0});
-    smoothQuad(ceilingPoint(a, 0, 0), ceilingPoint(b, 0, 0),
-               ceilingPoint(b, 18, 0), ceilingPoint(a, 18, 0), na, nb, nb, na);
+    for (int j = 0; j < 30; j++) {
+      float z = j * .6f, z2 = (j + 1) * .6f;
+      smoothQuad(ceilingPoint(a, z, 0), ceilingPoint(b, z, 0),
+                 ceilingPoint(b, z2, 0), ceilingPoint(a, z2, 0), na, nb, nb,
+                 na);
+    }
   }
-  box(0, 11.55f, 9, 10.6f, .2f, 19);
+  dressedBox(0, 11.55f, 9, 10.6f, .2f, 19);
   // Gilt coffer borders follow the ceiling rather than hovering beneath it.
   for (int j = 0; j < 5; j++) {
     chapelGold();
@@ -277,22 +317,22 @@ static void chapelCeiling(void) {
 }
 static void chapelAltar(void) {
   col(.8, .8, .8, 20);
-  box(0, 0, 15.65f, 8.8f, .16f, 4.6f);
+  dressedBox(0, 0, 15.65f, 8.8f, .16f, 4.6f);
   col(.85, .85, .85, 8);
-  box(0, .16f, 15.9f, 7.6f, .16f, 4.1f);
+  dressedBox(0, .16f, 15.9f, 7.6f, .16f, 4.1f);
   col(.75, .75, .75, 20);
-  box(0, .32f, 17.65f, 8.7f, 6.4f, .45f);
+  dressedBox(0, .32f, 17.65f, 8.7f, 6.4f, .45f);
   col(.29, .04, .035, 24);
-  box(0, 1.1f, 17.36f, 4.1f, 5.6f, .10f);
+  dressedBox(0, 1.1f, 17.36f, 4.1f, 5.6f, .10f);
   for (int s = -1; s <= 1; s += 2) {
     for (int i = 0; i < 2; i++)
       marbleColumn(s * (2.15f + i * .70f), 17.0f - i * .24f, .32f, 4.65f, .24f);
     relief((V){s * 3.86f, 3.68f, 17.08f}, (V){1, 0, 0}, (V){0, 1, 0}, 1.44f,
            4.15f, 0);
     col(.85, .85, .85, 20);
-    box(s * 2.45f, 6.38f, 17.0f, 2.25f, .28f, 1.2f);
+    dressedBox(s * 2.45f, 6.38f, 17.0f, 2.25f, .28f, 1.2f);
     chapelGold();
-    box(s * 2.45f, 6.7f, 16.98f, 2.4f, .09f, 1.3f);
+    dressedBox(s * 2.45f, 6.7f, 16.98f, 2.4f, .09f, 1.3f);
     for (int j = 0; j < 4; j++) {
       col(.8, .8, .8, 20);
       if (j == 0 || j == 3)
@@ -313,23 +353,23 @@ static void chapelAltar(void) {
          add((V){0, 8.5f, 17.10f}, scale(d, i % 2 ? 1.15f : 1.40f)), .018f, 5);
   }
   col(.87, .87, .84, 8);
-  box(0, .32f, 14.9f, 3.65f, 1.13f, 1.03f);
+  dressedBox(0, .32f, 14.9f, 3.65f, 1.13f, 1.03f);
   col(.9, .9, .9, 20);
-  box(0, .43f, 14.35f, 3.36f, .83f, .06f);
+  dressedBox(0, .43f, 14.35f, 3.36f, .83f, .06f);
   relief((V){0, .86f, 14.28f}, (V){1, 0, 0}, (V){0, 1, 0}, 3.2f, 1.03f, 2);
   chapelStucco();
-  box(0, 1.45f, 14.9f, 3.98f, .14f, 1.27f);
+  dressedBox(0, 1.45f, 14.9f, 3.98f, .14f, 1.27f);
   col(.95, .95, .92, 15);
-  box(0, 1.57f, 14.9f, 4.04f, .025f, 1.32f);
-  box(0, 1.2f, 14.23f, 4.04f, .40f, .025f);
+  dressedBox(0, 1.57f, 14.9f, 4.04f, .025f, 1.32f);
+  dressedBox(0, 1.2f, 14.23f, 4.04f, .40f, .025f);
   for (int s = -1; s <= 1; s += 2)
     for (int j = 0; j < 3; j++)
       candle(s * (.95f + j * .40f), 1.60f, 15.03f, .40f + j * .13f);
   chapelGold();
-  box(0, 1.62f, 15.11f, .06f, 1.35f, .06f);
-  box(0, 2.49f, 15.11f, .69f, .06f, .06f);
+  dressedBox(0, 1.62f, 15.11f, .06f, 1.35f, .06f);
+  dressedBox(0, 2.49f, 15.11f, .69f, .06f, .06f);
   col(.9, .9, .9, 20);
-  box(0, .98f, 16.65f, 1.3f, .83f, .6f);
+  dressedBox(0, .98f, 16.65f, 1.3f, .83f, .6f);
   relief((V){0, 1.45f, 16.33f}, (V){1, 0, 0}, (V){0, 1, 0}, 1.3f, 1.15f, 1);
 }
 static void chapelChandelier(void) {
@@ -354,17 +394,22 @@ static void chapelScene(void) {
   capacity = 0;
   casts = 0;
   col(.8, .8, .8, 1);
-  box(0, -.22f, 9, 10, .22f, 18);
+  for (int j = 0; j < 60; j++)
+    for (int i = 0; i < 34; i++) {
+      float x = -5 + i * 10.f / 34, z = j * .3f, xx = x + 10.f / 34;
+      quad((V){x, 0, z}, (V){x, 0, z + .3f}, (V){xx, 0, z + .3f}, (V){xx, 0, z},
+           0, 0, 1, 1);
+    }
   chapelStucco();
-  box(0, 0, -.17f, 10.5f, 11.5f, .3f);
-  box(0, 0, 18.15f, 10.5f, 11.5f, .3f);
+  dressedBox(0, 0, -.17f, 10.5f, 11.5f, .3f);
+  dressedBox(0, 0, 18.15f, 10.5f, 11.5f, .3f);
   for (int s = -1; s <= 1; s += 2) {
     chapelStucco();
-    box(s * 5.03f, 0, 9, .30f, 8.45f, 18.4f);
+    dressedBox(s * 5.03f, 0, 9, .30f, 8.45f, 18.4f);
     wallCornice(s, 5.15f);
     wallCornice(s, 8.15f);
     col(.9, .9, .9, 20);
-    box(s * 4.82f, 0, 9, .25f, .22f, 18);
+    dressedBox(s * 4.82f, 0, 9, .25f, .22f, 18);
     for (int j = 0; j < 4; j++)
       for (int k = -1; k <= 1; k += 2)
         marbleColumn(s * 4.43f, .55f + j * 5.55f + k * .35f, .1f, 3.93f, .20f);
@@ -376,14 +421,14 @@ static void chapelScene(void) {
     for (int j = 0; j < 4; j++) {
       float z = 4.0f + j * 1.9f;
       col(.20, .105, .05, 9);
-      box(s * 2.25f, .44f, z, 2.5f, .13f, .53f);
-      box(s * 2.25f, .55f, z + .2f, 2.5f, .66f, .12f);
+      dressedBox(s * 2.25f, .44f, z, 2.5f, .13f, .53f);
+      dressedBox(s * 2.25f, .55f, z + .2f, 2.5f, .66f, .12f);
       for (int t = -1; t <= 1; t += 2) {
-        box(s * 2.25f + t * 1.2f, .05f, z, .14f, .82f, .65f);
+        dressedBox(s * 2.25f + t * 1.2f, .05f, z, .14f, .82f, .65f);
         tube((V){s * 2.25f + t * 1.2f, .87f, z - .33f},
              (V){s * 2.25f + t * 1.2f, .87f, z + .29f}, .075f, 10);
       }
-      box(s * 2.25f, .10f, z - .65f, 2.3f, .12f, .23f);
+      dressedBox(s * 2.25f, .10f, z - .65f, 2.3f, .12f, .23f);
     }
   }
   casts = 1;
@@ -407,7 +452,7 @@ static void chapelScene(void) {
   chapelChandelier();
   // Entrance portal and a modest organ case, visible when looking back.
   col(.16, .085, .045, 9);
-  box(0, 0, .14f, 2.15f, 3.20f, .18f);
+  dressedBox(0, 0, .14f, 2.15f, 3.20f, .18f);
   chapelGold();
   roundedFrame((V){0, .05f, .27f}, (V){1, 0, 0}, 2.4f, 3.65f, .065f);
   for (int i = -5; i <= 5; i++) {
@@ -416,7 +461,7 @@ static void chapelScene(void) {
     tube((V){i * .17f, 4.9f, .30f}, (V){i * .17f, 4.9f + h, .30f}, .06f, 10);
   }
   col(.22, .12, .055, 9);
-  box(0, 4.55f, .15f, 2.5f, .35f, .45f);
+  dressedBox(0, 4.55f, .15f, 2.5f, .35f, .45f);
   opaqueCount = count;
   // A small population of dust quads; no congregation meshes or repeated nave.
   casts = 0;

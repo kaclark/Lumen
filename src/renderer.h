@@ -192,3 +192,40 @@ static void volumePass(void){
  glUseProgram(volumeBlurProg);glUniform1i(glGetUniformLocation(volumeBlurProg,"uTex"),0);glUniform1i(glGetUniformLocation(volumeBlurProg,"uDepth"),1);bindTextureUnit(1,tex);
  for(int i=0;i<2;i++){glBindFramebuffer(GL_FRAMEBUFFER,volumeFbo[(i+1)%2]);bindTextureUnit(0,volumeTex[i%2]);glUniform2f(glGetUniformLocation(volumeBlurProg,"uDirection"),i==0?4.f/width:0,i==1?4.f/height:0);glDrawArrays(GL_TRIANGLES,0,6);}
 }
+
+// A tiny room probe supplies real view-dependent architectural reflections.
+// Six 64px faces are captured once after material downloads, not every frame.
+API void cathedral_environment(void){
+ GLuint fallback,framebuffer,depth;
+ glGenTextures(1,&environmentTex);glGenTextures(1,&fallback);
+ glActiveTexture(GL_TEXTURE7);glBindTexture(GL_TEXTURE_CUBE_MAP,fallback);
+ unsigned char black[]={0,0,0,255};
+ for(int i=0;i<6;i++)glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X+i,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,black);
+ glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+ glBindTexture(GL_TEXTURE_CUBE_MAP,environmentTex);
+ for(int i=0;i<6;i++)glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X+i,0,hdr?GL_RGBA16F:GL_RGBA8,64,64,0,GL_RGBA,hdr?GL_HALF_FLOAT:GL_UNSIGNED_BYTE,NULL);
+ glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+ glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_WRAP_R,GL_CLAMP_TO_EDGE);
+ glBindTexture(GL_TEXTURE_CUBE_MAP,fallback);
+ glGenFramebuffers(1,&framebuffer);glBindFramebuffer(GL_FRAMEBUFFER,framebuffer);
+ glGenRenderbuffers(1,&depth);glBindRenderbuffer(GL_RENDERBUFFER,depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,64,64);glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+ V center={0,3.8f,9},directions[]={{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}},ups[]={{0,-1,0},{0,-1,0},{0,0,1},{0,0,-1},{0,-1,0},{0,-1,0}};
+ glUseProgram(prog);glUniform1i(glGetUniformLocation(prog,"uCapture"),1);glUniform1i(glGetUniformLocation(prog,"uEnvironment"),7);
+ const char *samplers[]={"uDark","uRelief","uMarble","uWood","uPainting","uFresco"};
+ for(int i=0;i<6;i++){bindTextureUnit(i,materialTex[i]);glUniform1i(glGetUniformLocation(prog,samplers[i]),i);}
+ bindTextureUnit(6,shadowTex);glUniform1i(glGetUniformLocation(prog,"uShadow"),6);
+ glUniformMatrix4fv(glGetUniformLocation(prog,"uLightVP"),1,GL_FALSE,lightVP);glUniform3f(glGetUniformLocation(prog,"uEye"),0,3.8f,9);glUniform3fv(glGetUniformLocation(prog,"uVest"),1,vest);glUniform1f(glGetUniformLocation(prog,"uSun"),sun);
+ glViewport(0,0,64,64);glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);glDisable(GL_BLEND);bindMesh();
+ for(int i=0;i<6;i++){
+  glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_CUBE_MAP_POSITIVE_X+i,environmentTex,0);
+  if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)fail("Room reflection capture failed");
+  V f=directions[i],r=norm(cross(f,ups[i])),u=cross(r,f);
+  float view[]={r.x,u.x,-f.x,0,r.y,u.y,-f.y,0,r.z,u.z,-f.z,0,-dot(r,center),-dot(u,center),dot(f,center),1};
+  float projection[]={1,0,0,0,0,1,0,0,0,0,-1.001f,-1,0,0,-.10005f,0},vp[16];mul(vp,projection,view);
+  glUniformMatrix4fv(glGetUniformLocation(prog,"uVP"),1,GL_FALSE,vp);
+  glClearColor(.025,.03,.04,1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);glDrawElements(GL_TRIANGLES,opaqueCount,GL_UNSIGNED_INT,0);
+ }
+ glBindFramebuffer(GL_FRAMEBUFFER,0);glActiveTexture(GL_TEXTURE7);glBindTexture(GL_TEXTURE_CUBE_MAP,environmentTex);glGenerateMipmap(GL_TEXTURE_CUBE_MAP);glTexParameteri(GL_TEXTURE_CUBE_MAP,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+ glUniform1i(glGetUniformLocation(prog,"uCapture"),0);glViewport(0,0,width,height);
+ glDeleteTextures(1,&fallback);glDeleteRenderbuffers(1,&depth);glDeleteFramebuffers(1,&framebuffer);
+}

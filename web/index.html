@@ -200,6 +200,10 @@
         ><button class="close" aria-label="Close settings">×</button>
       </div>
       <h2>Light & atmosphere</h2>
+      <label>Art direction<select id="art-style">
+        <option value="0">Natural · stone & light</option>
+        <option value="1">Illustrated · ink & gold</option>
+      </select><span>Natural materials or bold graphic-novel shading</span></label>
       <label
         >Daylight
         <input
@@ -245,9 +249,9 @@
       <label
         >Rendering quality<select id="quality">
           <option value="0">Gentle · lower GPU load</option>
-          <option value="1" selected>Beautiful · balanced</option>
-          <option value="2">Radiant · extra reflections</option>
-        </select></label
+          <option value="1" selected>Beautiful · sharp Retina</option>
+          <option value="2">Radiant · maximum clarity</option>
+        </select><span id="render-resolution" role="status"></span></label
       >
       <p id="gpu-info" class="muted">Initializing client GPU…</p>
       <label class="checkbox"
