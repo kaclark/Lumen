@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Lumen · A Cathedral Experience",
+  "name": "Lumen · A Baroque Chapel",
   "short_name": "Lumen",
-  "description": "Enter Notre-Dame: sacred music, the liturgical year, and a cathedral of light.",
+  "description": "An intimate Baroque chapel: sacred music, the liturgical year, and candlelight.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

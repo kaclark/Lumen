@@ -24,30 +24,6 @@
     "bytes": 954422
   },
   {
-    "id": "stone-arm",
-    "title": "Stone ambient occlusion, roughness and metal channels",
-    "provider": "Poly Haven",
-    "source": "https://polyhaven.com/a/sandstone_blocks_08",
-    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_arm_2k.jpg",
-    "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "file": "textures/stone-arm.jpg",
-    "sha256": "f5a4d91d5676d6f0f09ed1cf38f28c232749b92abd4e35d417fc4789451e40bb",
-    "bytes": 310135
-  },
-  {
-    "id": "stone-height",
-    "title": "Stone displacement height for parallax relief",
-    "provider": "Poly Haven",
-    "source": "https://polyhaven.com/a/sandstone_blocks_08",
-    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_disp_2k.jpg",
-    "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "file": "textures/stone-height.jpg",
-    "sha256": "44d2e9297b3f19ca314360e55a2cfd6cde2a963a2cd67920dc1c49c6d24ef4d1",
-    "bytes": 332686
-  },
-  {
     "id": "marble",
     "title": "Photographed veined marble",
     "provider": "Poly Haven",
@@ -82,6 +58,19 @@
     "file": "textures/saraceni.jpg",
     "sha256": "63c653951675674b9ef64dd6ad985f8f272627e66c26e3399833a77e9b331c18",
     "bytes": 164665,
-    "changes": "Original public-domain image used in an imagined Baroque setting; not a claim about the historical furnishings of Notre-Dame."
+    "changes": "Original public-domain image used as an altarpiece in an imagined Baroque chapel; not a claim about a historical collection."
+  },
+  {
+    "id": "chapel-fresco",
+    "title": "Angels in a golden sky · original imagined ceiling fresco",
+    "provider": "Original artwork generated for Lumen with the built-in imagegen tool",
+    "source": "data/chapel-fresco.json",
+    "download": "textures/chapel-fresco.jpg",
+    "license": "AI-generated original artwork for this project; not a historical reproduction",
+    "licenseUrl": "data/chapel-fresco.json",
+    "file": "textures/chapel-fresco.jpg",
+    "sha256": "9af91d687c63a79906de667ecba01c3dcf07d03d151357ebae7e404d7d8a4126",
+    "bytes": 300321,
+    "changes": "Generated as a new painting; converted to JPEG with maximum dimension 1024, mapped onto the curved ceiling and cropped to an oval."
   }
 ]

@@ -1,4 +1,4 @@
-// C11 / SDL2 / GLES2. Procedural geometry is uploaded once to the client GPU.
+// C11 / SDL2 / WebGL2. Procedural geometry is uploaded once to the client GPU.
 #include <GLES3/gl3.h>
 #include <SDL.h>
 #include <emscripten.h>
@@ -12,7 +12,7 @@
 #include <string.h>
 #define PI 3.141592653589793f
 #define API EMSCRIPTEN_KEEPALIVE
-#define MAXV 12000000
+#define MAXV 750000
 static float minf(float a, float b) { return a < b ? a : b; }
 static float maxf(float a, float b) { return a > b ? a : b; }
 static float clampf(float a, float b, float c) { return minf(c, maxf(b, a)); }
@@ -111,59 +111,6 @@ static void tube(V a, V b, float r, int sides) {
     vertex(add(b, p), np, 0, 1);
   }
 }
-#include "stonework.h"
-static void pillar(float x, float z, float h, float r) {
-  stonePier(x, z, h, r);
-}
-static void arch(V a, V b, float rise, float r, int fill, float top) {
-  stoneArch(a, b, rise, r, fill, top);
-}
-static void roseTracery(V center, int axis, float radius);
-static void rose(V center, int axis, float radius) {
-  col(.8, .85, 1, 3);
-  V u = axis == 0 ? (V){1, 0, 0} : (V){0, 0, 1}, v = {0, 1, 0};
-  quad(add(center, add(scale(u, -radius), scale(v, -radius))),
-       add(center, add(scale(u, radius), scale(v, -radius))),
-       add(center, add(scale(u, radius), scale(v, radius))),
-       add(center, add(scale(u, -radius), scale(v, radius))), -1, -1, 1, 1);
-  col(.44, .39, .32, 0);
-  for (int j = 0; j < 3; j++) {
-    float r = radius * (1 - j * .06f);
-    for (int i = 0; i < 80; i++) {
-      float t = i * 2 * PI / 80, t2 = (i + 1) * 2 * PI / 80;
-      tube(add(center, add(scale(u, cosf(t) * r), scale(v, sinf(t) * r))),
-           add(center, add(scale(u, cosf(t2) * r), scale(v, sinf(t2) * r))),
-           .10, 6);
-    }
-  }
-  roseTracery(center, axis, radius);
-}
-static void lancet(float x, float y, float z, float w, float h, int axis) {
-  V u = axis ? (V){0, 0, 1} : (V){1, 0, 0};
-  V c = {x, y, z};
-  col(.7, .8, 1, 7);
-  quad(add(c, scale(u, -w / 2)), add(c, scale(u, w / 2)),
-       add(add(c, scale(u, w / 2)), (V){0, h, 0}),
-       add(add(c, scale(u, -w / 2)), (V){0, h, 0}), -1, 0, 1, 1);
-  // Splayed jambs and nested archivolts give each window a carved reveal.
-  V facing = axis ? (V){1, 0, 0} : (V){0, 0, 1};
-  for (int j = 0; j < 3; j++) {
-    float inset = j * .075f, spread = j * .12f;
-    V cc = add(c, scale(facing, inset));
-    col(.68 + j * .02f, .65 + j * .02f, .58 + j * .02f, 13);
-    for (int side = -1; side <= 1; side += 2)
-      tube(add(cc, scale(u, side * (w / 2 + spread))),
-           add(add(cc, scale(u, side * (w / 2 + spread))), (V){0, h * .78f, 0}),
-           .095f, 16);
-    arch(add(add(cc, scale(u, -w / 2 - spread)), (V){0, h * .78f, 0}),
-         add(add(cc, scale(u, w / 2 + spread)), (V){0, h * .78f, 0}),
-         h * .22f + spread, .095f, 0, 0);
-    V left = add(cc, scale(u, -w / 2 - spread)),
-      right = add(cc, scale(u, w / 2 + spread));
-    tube(left, right, .10f, 16);
-  }
-  tube(c, add(c, (V){0, h * .86f, 0}), .065, 6);
-}
 static void candle(float x, float y, float z, float h) {
   col(.52, .30, .08, 2);
   box(x, y, z, .24, .12, .24);
@@ -174,219 +121,23 @@ static void candle(float x, float y, float z, float h) {
   tube((V){x, y + h, z}, (V){x, y + h + .19f, z}, .035, 6);
 }
 #include "ornament.h"
-static void scene(void) {
-  verts = NULL;
-  capacity = 0;
-  casts = 0;
-  col(.32, .29, .25, 1);
-  box(0, -.35, 49, 37, .35, 100);
-  casts = 1;
-  // Regular structural bays, double aisles and three elevations.
-  for (int side = -1; side <= 1; side += 2) {
-    col(.36, .33, .29, 0);
-    casts = 0;
-    box(side * 18.3, 0, 26, .6, 28, 53);
-    box(side * 18.3, 0, 83, .6, 28, 32);
-    box(side * 6.7, 16.0, 26, .42, 18, 53);
-    box(side * 6.7, 16.0, 83, .42, 18, 32);
-    casts = 1;
-    for (int i = 0; i <= 12; i++) {
-      float z = 2 + i * 7.2f;
-      pillar(side * 6.5, z, 11, .65);
-      pillar(side * 12.4, z, 9.4, .43);
-      for (int k = -1; k <= 1; k++)
-        stoneShaft(side * (6.24f + abs(k) * .08f), z + k * .23f, 11.3f, 26.1f,
-                   k == 0 ? .17f : .10f, 20);
-      if (i < 12 && i != 7 && i != 8) {
-        col(.58, .52, .43, 0);
-        arch((V){side * 6.5, 11, z}, (V){side * 6.5, 11, z + 7.2f}, 5, .25, 1,
-             17);
-        arch((V){side * 12.4f, 9.4, z}, (V){side * 12.4f, 9.4, z + 7.2f}, 3.5,
-             .22, 1, 14);
-        for (int j = 0; j < 2; j++) {
-          float zz = z + .3f + j * 3.5f;
-          arch((V){side * 6.35f, 17, zz}, (V){side * 6.35f, 17, zz + 3.1f}, 2.3,
-               .12, 0, 0);
-          stoneShaft(side * 6.25f, zz, 17, 19.25f, .12f, 20);
-        }
-        lancet(side * 6.10f, 22, z + 3.6f, 4.0, 8, 1);
-        lancet(side * 17.65f, 10, z + 3.6f, 3.4, 10, 1);
-        groinVault(side * 9.45f, z + 3.6f, 2.95f, 3.6f, 9.4f, 3.5f);
-        groinVault(side * 15.1f, z + 3.6f, 2.7f, 3.6f, 9.4f, 3.5f);
-      }
-    }
-    col(.57, .49, .39, 0);
-    box(side * 6.36, 16, 46, .65, .22, 91);
-    box(side * 6.36, 21, 46, .65, .22, 91);
-  }
-  // Ribbed central vault, with transverse and diagonal ribs.
-  for (int bay = 0; bay < 13; bay++) {
-    float z = 2 + bay * 7.2f;
-    groinVault(0, z + 3.6f, 6.5f, 3.6f, 26, 7);
-    col(.67, .64, .57, 13);
-    arch((V){-6.5, 26, z}, (V){6.5, 26, z}, 7, .20f, 0, 0);
-    col(.65, .45, .13, 2);
-    box(0, 32.65, z + 3.6, .65, .3, .65);
-  }
-  groinVault(0, 60, 6.5f, 7, 26, 7);
-  // West end with monumental rose and organ gallery.
-  col(.39, .35, .29, 0);
-  casts = 0;
-  box(0, 0, -.2, 37, 34, .6);
-  casts = 1;
-  rose((V){0, 23, .55}, 0, 4.85f);
-  col(.25, .16, .08, 0);
-  box(0, 10, 1, 12, 1, 3);
-  for (int i = -18; i <= 18; i++) {
-    col(.52, .43, .28, 2);
-    float h = 3 + 3 * fabsf(sinf(i * .18f));
-    tube((V){i * .27f, 11, 1.5}, (V){i * .27f, 11 + h, 1.5}, .10, 8);
-  }
-  // Transept walls, roses inspired by the 13.1m north and south windows.
-  for (int s = -1; s <= 1; s += 2) {
-    col(.39, .35, .30, 0);
-    casts = 0;
-    box(s * 23.6, 0, 60, .5, 34, 14);
-    box(s * 20.8, 0, 53, 5.5, 34, .5);
-    box(s * 20.8, 0, 67, 5.5, 34, .5);
-    casts = 1;
-    rose((V){s * 23.0f, 22, 60}, 1, 6.55);
-  }
-  // Ribbed transept arms connect the crossing to the rose-window walls.
-  groinVault(-15, 60, 8.5f, 7, 26, 7);
-  groinVault(15, 60, 8.5f, 7, 26, 7);
-  // A continuous stone backing closes the attic above the intersecting vault
-  // shells, including the junctions between aisle, nave and transept roofs.
-  casts = 0;
-  col(.43, .41, .37, 0);
-  box(0, 33.25f, 49, 48, .45f, 104);
-  casts = 1;
-  // Polygonal chevet and radiating chapel windows.
-  for (int i = 0; i < 12; i++) {
-    float a = i * PI / 12, b = (i + 1) * PI / 12;
-    V p = {18 * cosf(a), 0, 88 + 10 * sinf(a)},
-      q = {18 * cosf(b), 0, 88 + 10 * sinf(b)};
-    col(.40, .36, .30, 0);
-    casts = 0;
-    quad(p, q, add(q, (V){0, 32, 0}), add(p, (V){0, 32, 0}), 0, 0, 1, 1);
-    casts = 1;
-    pillar(p.x, p.z, 24, .45);
-  }
-  for (int i = -2; i <= 2; i++)
-    lancet(i * 3.0f, 17, 97.6f - abs(i) * .7f, 2.3, 12, 0);
-  // Choir stalls, kneelers and nave seating leave a broad processional aisle.
-  for (int side = -1; side <= 1; side += 2) {
-    for (int row = 0; row < 17; row++) {
-      float z = 15 + row * 2.3f;
-      col(.19, .105, .048, 0);
-      box(side * 3.8f, .52, z, 3.6, .16, .55);
-      box(side * 3.8f, .58, z + .22f, 3.6, .85, .13);
-      for (int j = -1; j <= 1; j += 2)
-        box(side * 3.8f + j * 1.45f, 0, z, .15, .6, .45);
-      col(.24, .13, .055, 0);
-      box(side * 3.8f, .12, z - .75f, 3.4, .15, .25);
-    }
-    for (int row = 0; row < 7; row++) {
-      col(.18, .085, .035, 0);
-      box(side * 4.8f, 0, 72 + row * 2, 1.3, 1.7, 1.4);
-      col(.53, .32, .09, 2);
-      box(side * 4.8f, 1.7, 72 + row * 2, 1.5, .12, 1.5);
-    }
-  }
-  // Raised sanctuary, carved altar, gilded cross and suspended lamps.
-  col(.48, .44, .36, 1);
-  box(0, 0, 85, 11, .24, 12);
-  box(0, .24, 86, 9, .24, 10);
-  box(0, .48, 87, 7, .24, 8);
-  col(.56, .45, .28, 0);
-  box(0, .72, 84, 4.3, 1.3, 1.55);
-  col(.90, .85, .71, 0);
-  box(0, 2.02, 84, 4.8, .18, 1.8);
-  col(.28, .10, .25, 6);
-  box(0, 1.05, 83.20, 1.2, 1.05, .035);
-  col(.72, .49, .12, 2);
-  box(0, 3.0, 90, .19, 7, .18);
-  box(0, 7.3, 90, 3.2, .20, .18);
-  col(.35, .22, .11, 2);
-  tube((V){0, 5.8, 89.85}, (V){0, 7.6, 89.85}, .14, 10);
-  tube((V){-1.1, 7.6, 89.85}, (V){1.1, 7.6, 89.85}, .10, 8);
-  for (int i = -3; i <= 3; i++)
-    if (i)
-      candle(i * .68f, 2.2, 84, 1 + abs(i) * .12f);
-  for (int side = -1; side <= 1; side += 2)
-    for (int i = 0; i < 9; i++) {
-      float z = 12 + i * 8;
-      col(.42, .26, .07, 2);
-      tube((V){side * 8, 10, z}, (V){side * 8, 6, z}, .025, 5);
-      tube((V){side * 8 - .5f, 6, z}, (V){side * 8 + .5f, 6, z}, .05, 6);
-      candle(side * 8 - .45f, 6, z, .45);
-      candle(side * 8 + .45f, 6, z, .45);
-    }
-  for (int j = 0; j < 3; j++) {
-    float z = 30 + j * 20;
-    col(.55, .34, .085, 2);
-    for (int i = 0; i < 36; i++) {
-      float a = i * 2 * PI / 36, b = (i + 1) * 2 * PI / 36;
-      tube((V){1.7f * cosf(a), 9, z + 1.7f * sinf(a)},
-           (V){1.7f * cosf(b), 9, z + 1.7f * sinf(b)}, .065, 6);
-    }
-    for (int i = 0; i < 12; i++) {
-      float a = i * PI / 6;
-      candle(1.7f * cosf(a), 9, z + 1.7f * sinf(a), .5);
-      if (i % 3 == 0) {
-        col(.48, .31, .08, 2);
-        tube((V){1.7f * cosf(a), 9, z + 1.7f * sinf(a)}, (V){0, 14, z}, .02, 5);
-      }
-    }
-    col(.40, .27, .08, 2);
-    tube((V){0, 14, z}, (V){0, 32, z}, .025, 5);
-  }
-  // Chapel candles and a modest congregation at prayer.
-  for (int s = -1; s <= 1; s += 2)
-    for (int i = 0; i < 30; i++)
-      candle(s * (14.2f + (i % 5) * .35f), 1, 24 + (i / 5) * .3f,
-             .35 + (i % 3) * .1f);
-  for (int i = 0; i < 24; i++) {
-    float x = (i % 2 ? 1 : -1) * (2.5f + (i % 3) * 1.0f),
-          z = 24 + (i / 2) * 2.3f;
-    col(.075 + (i % 3) * .025f, .06, .055, 0);
-    tube((V){x, .55, z}, (V){x, 1.17, z}, .23, 10);
-    col(.37, .24, .16, 0);
-    tube((V){x, 1.17, z}, (V){x, 1.46, z}, .13, 10);
-  }
-  // Celebrant at the sanctuary. Vestment color is chosen by the calendar.
-  col(.65, .56, .32, 6);
-  tube((V){0, .72, 85.7}, (V){0, 2.05, 85.7}, .3, 12);
-  col(.48, .31, .19, 0);
-  tube((V){0, 2.05, 85.7}, (V){0, 2.4, 85.7}, .14, 10);
-  ashlarWalls();
-  richArchitecture();
-  opaqueCount = count;
-  dustMotes();
-  // Luminous shafts are soft analytical volumes in the fragment shader, depth
-  // tested.
-  for (int s = -1; s <= 1; s += 2)
-    for (int i = 1; i < 12; i++) {
-      float z = 2 + i * 7.2f;
-      col(.30, .40, .80, 5);
-      quad((V){s * 6.2f, 28, z}, (V){s * 6.2f, 23, z + 3.0f},
-           (V){-s * 4.0f, .05, z + 14}, (V){-s * 7.0f, .05, z + 10}, 0, 0, 1,
-           1);
-    }
-}
+
+#include "chapel.h"
+static void scene(void) { chapelScene(); }
 #include "shaders.h"
 static GLuint prog, post, shadowProg, blurProg, vbo, ibo, screenbuf, fbo, tex,
     depthbuf;
-static GLuint materialTex[7], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
+static GLuint materialTex[6], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
 static GLuint msaaFbo, msaaColor, msaaDepth, volumeProg, volumeBlurProg,
     volumeFbo[2], volumeTex[2];
 static int samples;
+static unsigned renderedFrames;
 static float lightVP[16];
 static int hdr;
 static int width = 1280, height = 720;
 static SDL_Window *window;
-static float eyeX = 0, eyeY = 2, eyeZ = 11, yaw = 0, pitch = .15f, elapsed,
-             sun = 1, bloom = .85f, exposure = 1.6f, rays = 1.2f,
+static float eyeX = 0, eyeY = 1.72f, eyeZ = 2.5f, yaw = 0, pitch = .15f,
+             elapsed, sun = 1, bloom = .55f, exposure = 1.35f, rays = .65f,
              vest[3] = {.32, .09, .38};
 static int active = 0, mode = 0, kneel = 0, quality = 1;
 static double last;
@@ -450,7 +201,7 @@ static void mul(float *o, const float *a, const float *b) {
 #include "renderer.h"
 static void vpMatrix(float *out) {
   float aspect = (float)width / height, f = 1 / tanf(PI * .30f / 2),
-        near = .35f, far = 150;
+        near = .12f, far = 40;
   float p[16] = {f / aspect,
                  0,
                  0,
@@ -477,8 +228,8 @@ static void vpMatrix(float *out) {
   mul(out, p, v);
 }
 API void cathedral_resize(int w, int h) {
-  float ratio = quality == 0 ? .65f : quality == 2 ? 1.5f : 1.f;
-  ratio = minf(ratio, minf(2560.f / maxf(w, 1), 1600.f / maxf(h, 1)));
+  float ratio = quality == 0 ? .65f : quality == 2 ? 1.f : .85f;
+  ratio = minf(ratio, minf(1440.f / maxf(w, 1), 900.f / maxf(h, 1)));
   width = (int)maxf(w * ratio, 1);
   height = (int)maxf(h * ratio, 1);
   SDL_SetWindowSize(window, width, height);
@@ -502,7 +253,7 @@ API void cathedral_resize(int w, int h) {
       fail("Bloom framebuffer incomplete");
   }
   for (int i = 0; i < 2; i++) {
-    allocateColor(volumeTex[i], maxf(1, width / 2), maxf(1, height / 2));
+    allocateColor(volumeTex[i], maxf(1, width / 4), maxf(1, height / 4));
     glBindFramebuffer(GL_FRAMEBUFFER, volumeFbo[i]);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
                            volumeTex[i], 0);
@@ -543,7 +294,7 @@ API void cathedral_start(int m) {
   if (mode == 1 || mode >= 3) {
     eyeX = 0;
     eyeY = 1.65f;
-    eyeZ = 54;
+    eyeZ = 8.0f;
     yaw = 0;
     pitch = .08f;
     stage();
@@ -606,16 +357,20 @@ API float cathedral_stat(int id) {
     return samples;
   case 8:
     return count / 6 * 4;
+  case 9:
+    return (count / 6 * 4) * sizeof(Vertex) + count * sizeof(GLuint);
+  case 10:
+    return renderedFrames;
   default:
     return 0;
   }
 }
 API void cathedral_view(int spot) {
-  static float views[][5] = {{0, 2, 11, 0, .15f},
-                             {0, 2.0f, 67, 0, .28f},
-                             {8, 1.72f, 62.4f, 1.73f, .93f},
-                             {0, 3, 8, PI, .55f},
-                             {10, 1.65f, 27, -PI / 2, .12f}};
+  static float views[][5] = {{0, 1.72f, 2.5f, 0, .16f},
+                             {0, 1.72f, 11.8f, 0, .24f},
+                             {-1.0f, 1.72f, 8.5f, -1.2f, .55f},
+                             {0, 1.72f, 11, PI, .32f},
+                             {-2.8f, 1.72f, 7.1f, .97f, 1.12f}};
   spot = (int)clampf(spot, 0, 4);
   eyeX = views[spot][0];
   eyeY = views[spot][1];
@@ -624,38 +379,34 @@ API void cathedral_view(int spot) {
   pitch = views[spot][4];
 }
 static int collision(float x, float z) {
-  // Newly carved furnishings have the same physical presence as the old piers.
-  if (fabsf(x) > 3.45f && fabsf(x) < 5.95f && z > 70.8f && z < 85.25f)
+  if (fabsf(x) > 4.12f || z < .55f || z > 17.5f)
     return 1;
-  for (int side = -1; side <= 1; side += 2) {
-    for (int j = 0; j < 2; j++)
-      if (fabsf(x - side * 3.6f) < 1.0f && fabsf(z - (85 + j * 7)) < 1.0f)
+  if (fabsf(x) < 2.2f && z > 14.0f && z < 15.8f)
+    return 1;
+  if (fabsf(x) > 3.10f && z > 15.6f)
+    return 1;
+  if (z > 16.5f && fabsf(x) < 3.0f)
+    return 1;
+  if (fabsf(x) > 0.86f && fabsf(x) < 3.79f)
+    for (int j = 0; j < 4; j++)
+      if (fabsf(z - (4 + j * 1.9f)) < .48f)
         return 1;
-    if (fabsf(x - side * 5.2f) < 1.15f && fabsf(z - 90) < 1.15f)
-      return 1;
-    for (int j = 0; j < 5; j++)
-      if (fabsf(x - side * 16.6f) < 1.15f && fabsf(z - (15 + j * 15)) < 2.2f)
-        return 1;
-  }
-  if (fabsf(x) > 17.4 || z < 1.8 || z > 95)
-    return 1;
-  for (int i = 0; i < 13; i++) {
-    float dz = z - (2 + i * 7.2f);
-    if (dz * dz < 1.4f &&
-        (fabsf(fabsf(x) - 6.5f) < 1.0f || fabsf(fabsf(x) - 12.4f) < .75f))
-      return 1;
-  }
-  if (z > 14.2 && z < 53.5 && fabsf(x) > 1.65f && fabsf(x) < 5.95f) {
-    float r = fmodf(z - 15 + 1.15f, 2.3f) - 1.15f;
-    if (fabsf(r) < .48f)
-      return 1;
-  }
-  if (z > 82.9f && z < 85.2f && fabsf(x) < 2.6)
-    return 1;
   return 0;
 }
+EM_JS(int, documentVisible, (), { return !document.hidden; });
 static void frame(void) {
   double now = emscripten_get_now();
+  static double lastDraw;
+  if (!documentVisible()) {
+    last = now;
+    return;
+  }
+  // 30 fps while visiting; 4 fps behind the entrance and paused dialogs.
+  if (now - lastDraw < (active ? 1000.0 / 30.0 : 250.0))
+    return;
+  lastDraw = now;
+  renderedFrames++;
+
   float wallDt = minf((now - last) / 1000, 2.0f);
   float dt = minf(wallDt, .05f);
   last = now;
@@ -669,9 +420,9 @@ static void frame(void) {
   if (active) {
     if (mode == 2) {
       float t = elapsed * .035f;
-      eyeX = 2.2f * sinf(t);
-      eyeZ = 16 + 40 * (.5f + .5f * sinf(t * .36f));
-      eyeY = 4.1f + 1.8f * sinf(t * .7f);
+      eyeX = .55f * sinf(t);
+      eyeZ = 3.8f + 6.0f * (.5f + .5f * sinf(t * .36f));
+      eyeY = 1.85f + .15f * sinf(t * .7f);
       yaw = .25f * sinf(t * .6f);
       pitch = .28f + .2f * sinf(t * .4f);
     } else {
@@ -685,7 +436,7 @@ static void frame(void) {
         pitch = maxf(-1.35, pitch - dt);
       float x = touchX + keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
             z = touchZ + keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S],
-            speed = (keys[SDL_SCANCODE_LSHIFT] ? 5 : 2.6f) * dt;
+            speed = (keys[SDL_SCANCODE_LSHIFT] ? 3 : 1.8f) * dt;
       float len = sqrtf(x * x + z * z);
       if (len > 1) {
         x /= len;
@@ -697,7 +448,7 @@ static void frame(void) {
         eyeX += dx;
       if (!collision(eyeX, eyeZ + dz))
         eyeZ += dz;
-      float floor = eyeZ > 80 ? .72f : 0;
+      float floor = eyeZ > 13.35f ? .32f : 0;
       float target = (kneel ? 1.02f : 1.72f) + floor;
       eyeY += (target - eyeY) * (1.0f - expf(-wallDt * 3.0f));
     }
@@ -727,14 +478,14 @@ static void frame(void) {
   glUniform3fv(glGetUniformLocation(prog, "uVest"), 1, vest);
   glUniform1f(glGetUniformLocation(prog, "uTime"), elapsed);
   glUniform1f(glGetUniformLocation(prog, "uSun"), sun);
-  const char *samplers[] = {"uStone",    "uNormal",   "uMarble", "uWood",
-                            "uPainting", "uStoneARM", "uHeight"};
-  for (int i = 0; i < 7; i++) {
+  const char *samplers[] = {"uStone", "uNormal",   "uMarble",
+                            "uWood",  "uPainting", "uFresco"};
+  for (int i = 0; i < 6; i++) {
     bindTextureUnit(i, materialTex[i]);
     glUniform1i(glGetUniformLocation(prog, samplers[i]), i);
   }
-  bindTextureUnit(7, shadowTex);
-  glUniform1i(glGetUniformLocation(prog, "uShadow"), 7);
+  bindTextureUnit(6, shadowTex);
+  glUniform1i(glGetUniformLocation(prog, "uShadow"), 6);
   bindMesh();
   glDrawElements(GL_TRIANGLES, opaqueCount, GL_UNSIGNED_INT, 0);
   glEnable(GL_BLEND);
@@ -793,7 +544,7 @@ int main(void) {
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-  window = SDL_CreateWindow("Lumen — Notre-Dame", 0, 0, width, height,
+  window = SDL_CreateWindow("Lumen — A Baroque Chapel", 0, 0, width, height,
                             SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
   if (!window || !SDL_GL_CreateContext(window))
     fail(SDL_GetError());

@@ -1,0 +1,8 @@
+{
+  "tool": "built-in imagegen",
+  "model": null,
+  "created": "2026-12-06",
+  "prompt": "Use case: historical-scene. Asset type: original ceiling-fresco texture for an intimate Baroque chapel game. Create an exquisite original eighteenth-century Italian Baroque fresco painting seen straight on, flat and orthographic, for projection onto a ceiling medallion. A celestial assembly of fully robed adult angels with broad feathered wings, flowing ivory, rose, deep vermilion and dusty blue drapery, rising through luminous clouds toward a golden central radiance. Intricate convincing painted anatomy and faces, graceful twisting poses, dramatic foreshortening appropriate to looking up at a ceiling, masterful painterly brushwork, fine aged plaster texture, subtle craquelure, soft mineral pigments. Portrait composition, figures concentrated around the outer two thirds and open radiant sky at the centre. Fill the entire rectangular canvas with the painting, extending clouds to every edge, so the game can crop it into an oval. Warm ivory clouds, muted celestial blues, rich drapery, glowing ochre light. No border, no frame, no architecture, no room mockup, no lettering, no text, no watermark, no modern objects. Original imagined artwork, not a reproduction of any existing fresco.",
+  "asset": "textures/chapel-fresco.jpg",
+  "note": "Original imagined artwork; not an image of an existing historical fresco. Model version was not provided by the built-in tool."
+}

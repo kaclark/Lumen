@@ -9,7 +9,7 @@ EM_JS(void, loadMaterial, (unsigned id, const char *name), {
   const finish = (ok) => {
     window.materialStatus[path] = ok ? 'ready' : 'failed';
     window.lumenTextureReadyCount = (window.lumenTextureReadyCount || 0) + 1;
-    if (window.lumenTextureReadyCount == 7) {
+    if (window.lumenTextureReadyCount == 6) {
       window.gpuTexturesReady = true;
       if (window.lumenGeometryVertices)
         window.engineReady ?.(window.lumenGeometryVertices);
@@ -78,31 +78,25 @@ static void allocateColor(GLuint texture, int w, int h) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 static void initMaterials(void) {
-  const char *paths[] = {"textures/stone.jpg", "textures/stone-normal.jpg",
-                         "textures/marble.jpg", "textures/wood.jpg",
-                         "textures/saraceni.jpg", "textures/stone-arm.jpg", "textures/stone-height.jpg"};
-  unsigned char fallback[][4] = {{185, 176, 155, 255},
-                                 {128, 128, 255, 255},
-                                 {190, 185, 174, 255},
-                                 {100, 63, 35, 255},
-                                 {90, 65, 35, 255}, {255, 210, 0, 255}, {128, 128, 128, 255}};
-  glGenTextures(7, materialTex);
-  for (int i = 0; i < 7; i++) {
+  const char *paths[]={"textures/stone.jpg","textures/stone-normal.jpg","textures/marble.jpg","textures/wood.jpg","textures/saraceni.jpg","textures/chapel-fresco.jpg"};
+  unsigned char fallback[][4]={{185,176,155,255},{128,128,255,255},{190,185,174,255},{100,63,35,255},{90,65,35,255},{180,155,120,255}};
+  glGenTextures(6, materialTex);
+  for (int i = 0; i < 6; i++) {
     glBindTexture(GL_TEXTURE_2D, materialTex[i]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                  fallback[i]);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S,
-                    i == 4 ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+                    i >= 4 ? GL_CLAMP_TO_EDGE : GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T,
-                    i == 4 ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+                    i >= 4 ? GL_CLAMP_TO_EDGE : GL_REPEAT);
     loadMaterial(materialTex[i], paths[i]);
   }
 }
 static void bakeShadows(void) {
-  V target = {0, 8, 49},
-    light = add(target, scale(norm((V){.282216f, .940721f, -.188144f}), 90)),
+  V target = {0, 3.5f, 9},
+    light = add(target, scale(norm((V){.61f, .73f, -.30f}), 30)),
     f = norm(sub(target, light)), r = norm(cross(f, (V){0, 1, 0})),
     u = cross(r, f);
   float view[16] = {r.x,
@@ -121,13 +115,13 @@ static void bakeShadows(void) {
                     -dot(u, light),
                     dot(f, light),
                     1};
-  float near = .1f, far = 190,
-        ortho[16] = {1 / 62.f,
+  float near = .1f, far = 65,
+        ortho[16] = {1 / 13.f,
                      0,
                      0,
                      0,
                      0,
-                     1 / 38.f,
+                     1 / 12.f,
                      0,
                      0,
                      0,
@@ -142,7 +136,7 @@ static void bakeShadows(void) {
   glGenFramebuffers(1, &shadowFbo);
   glGenTextures(1, &shadowTex);
   glBindTexture(GL_TEXTURE_2D, shadowTex);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 2048, 2048, 0,
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, 1024, 1024, 0,
                GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -156,7 +150,7 @@ static void bakeShadows(void) {
   glReadBuffer(GL_NONE);
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     fail("Shadow framebuffer incomplete");
-  glViewport(0, 0, 2048, 2048);
+  glViewport(0, 0, 1024, 1024);
   glEnable(GL_DEPTH_TEST);
   glDepthMask(GL_TRUE);
   glClear(GL_DEPTH_BUFFER_BIT);
@@ -172,7 +166,7 @@ static void bloomPass(void) {
   bindScreen();
   glViewport(0, 0, maxf(1, width / 2), maxf(1, height / 2));
   glUniform1i(glGetUniformLocation(blurProg, "uTex"), 0);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 2; i++) {
     glBindFramebuffer(GL_FRAMEBUFFER, glowFbo[i % 2]);
     bindTextureUnit(0, i == 0 ? tex : glowTex[(i + 1) % 2]);
     glUniform1i(glGetUniformLocation(blurProg, "uExtract"), i == 0 ? 1 : 0);
@@ -193,8 +187,8 @@ static void uploadMesh(void){
 }
 
 static void volumePass(void){
- glViewport(0,0,maxf(1,width/2),maxf(1,height/2));glBindFramebuffer(GL_FRAMEBUFFER,volumeFbo[0]);glUseProgram(volumeProg);bindScreen();bindTextureUnit(0,tex);bindTextureUnit(1,shadowTex);glUniform1i(glGetUniformLocation(volumeProg,"uTex"),0);glUniform1i(glGetUniformLocation(volumeProg,"uShadow"),1);glUniformMatrix4fv(glGetUniformLocation(volumeProg,"uLightVP"),1,GL_FALSE,lightVP);glUniform2f(glGetUniformLocation(volumeProg,"uSize"),width,height);glUniform1f(glGetUniformLocation(volumeProg,"uQuality"),quality);glUniform3f(glGetUniformLocation(volumeProg,"uEye"),eyeX,eyeY,eyeZ);
+ glViewport(0,0,maxf(1,width/4),maxf(1,height/4));glBindFramebuffer(GL_FRAMEBUFFER,volumeFbo[0]);glUseProgram(volumeProg);bindScreen();bindTextureUnit(0,tex);bindTextureUnit(1,shadowTex);glUniform1i(glGetUniformLocation(volumeProg,"uTex"),0);glUniform1i(glGetUniformLocation(volumeProg,"uShadow"),1);glUniformMatrix4fv(glGetUniformLocation(volumeProg,"uLightVP"),1,GL_FALSE,lightVP);glUniform2f(glGetUniformLocation(volumeProg,"uSize"),width,height);glUniform1f(glGetUniformLocation(volumeProg,"uQuality"),quality);glUniform3f(glGetUniformLocation(volumeProg,"uEye"),eyeX,eyeY,eyeZ);
  V forward={sinf(yaw)*cosf(pitch),sinf(pitch),cosf(yaw)*cosf(pitch)},right=norm(cross(forward,(V){0,1,0})),up=cross(right,forward);glUniform3f(glGetUniformLocation(volumeProg,"uForward"),forward.x,forward.y,forward.z);glUniform3f(glGetUniformLocation(volumeProg,"uRight"),right.x,right.y,right.z);glUniform3f(glGetUniformLocation(volumeProg,"uUp"),up.x,up.y,up.z);glDrawArrays(GL_TRIANGLES,0,6);
  glUseProgram(volumeBlurProg);glUniform1i(glGetUniformLocation(volumeBlurProg,"uTex"),0);glUniform1i(glGetUniformLocation(volumeBlurProg,"uDepth"),1);bindTextureUnit(1,tex);
- for(int i=0;i<2;i++){glBindFramebuffer(GL_FRAMEBUFFER,volumeFbo[(i+1)%2]);bindTextureUnit(0,volumeTex[i%2]);glUniform2f(glGetUniformLocation(volumeBlurProg,"uDirection"),i==0?2.f/width:0,i==1?2.f/height:0);glDrawArrays(GL_TRIANGLES,0,6);}
+ for(int i=0;i<2;i++){glBindFramebuffer(GL_FRAMEBUFFER,volumeFbo[(i+1)%2]);bindTextureUnit(0,volumeTex[i%2]);glUniform2f(glGetUniformLocation(volumeBlurProg,"uDirection"),i==0?4.f/width:0,i==1?4.f/height:0);glDrawArrays(GL_TRIANGLES,0,6);}
 }

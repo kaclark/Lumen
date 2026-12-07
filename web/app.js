@@ -39,14 +39,27 @@ const state = {
   volume: 0.65,
   reverb: 0.23,
   sun: 1,
-  bloom: 0.85,
-  exposure: 1.6,
-  rays: 1.2,
+  bloom: 0.55,
+  exposure: 1.35,
+  rays: 0.65,
   quality: 1,
   narration: false,
   auto: true,
   ...JSON.parse(localStorage.getItem("lumen-settings") || "{}"),
 };
+// A previous cathedral quality setting must not silently re-enable its
+// expensive profile when the visitor opens this smaller chapel.
+if (localStorage.getItem("lumen-render-profile") !== "chapel-v1") {
+  Object.assign(state, {
+    quality: 1,
+    sun: 1,
+    bloom: 0.55,
+    exposure: 1.35,
+    rays: 0.65,
+  });
+  localStorage.setItem("lumen-settings", JSON.stringify(state));
+  localStorage.setItem("lumen-render-profile", "chapel-v1");
+}
 const titles = {
   miserere: "Miserere mei, Deus",
   rorate: "Rorate cæli",
@@ -115,7 +128,7 @@ window.engineReady = (vertices) => {
   if (engine) return;
   engine = true;
   $("#enter").disabled = false;
-  $("#enter-label").textContent = "Enter the cathedral";
+  $("#enter-label").textContent = "Enter the chapel";
   $("#load-note").textContent = "A world to enter. A moment to stay.";
   $("#gpu-info").textContent =
     `Client GPU · ${Module._cathedral_stat(6) ? "WebGL2 / HDR" : "WebGL2"} · ${Math.round(vertices / 3).toLocaleString()} procedural triangles · C11 / WebAssembly`;
@@ -135,7 +148,7 @@ addEventListener("resize", resize);
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
   pause();
-  toast("GPU context lost. Reload to restore the cathedral.");
+  toast("GPU context lost. Reload to restore the chapel.");
 });
 $("#date").value = selectedDate;
 const massIndex = () => Number($("#mass-choice").value || 0);
@@ -359,7 +372,7 @@ $$(".choice").forEach(
       }
       selectedMode = b.dataset.mode;
       $$(".choice").forEach((x) => x.classList.toggle("selected", x === b));
-      $("#enter-label").textContent = "Enter the cathedral";
+      $("#enter-label").textContent = "Enter the chapel";
     }),
 );
 function openDialog(id) {
@@ -421,7 +434,7 @@ $("#enter").onclick = async () => {
     runtime("start", modeNumber());
     hasSession = true;
     if (selectedMode !== "mass") {
-      $("#stage-label").textContent = "NOTRE-DAME DE PARIS";
+      $("#stage-label").textContent = "A BAROQUE CHAPEL";
       $("#stage-title").textContent =
         selectedMode === "cinema"
           ? "A world held in light."
@@ -444,7 +457,7 @@ function pause() {
   runtime("pause", 1);
   document.body.classList.remove("entered", "immersive");
   $("#hud").hidden = true;
-  $("#enter-label").textContent = "Return to the cathedral";
+  $("#enter-label").textContent = "Return to the chapel";
   document.exitPointerLock?.();
   audio.pause();
   stopNarration();
@@ -467,11 +480,11 @@ function nextView() {
   runtime("view", viewpoint);
   toast(
     [
-      "The nave",
-      "The sanctuary",
-      "The rose window",
-      "The west rose & organ",
-      "The candle chapel",
+      "The chapel",
+      "The altar & painted reredos",
+      "The amber windows",
+      "The entrance & small organ",
+      "The gilded ceiling",
     ][viewpoint],
   );
 }
@@ -709,7 +722,7 @@ window.liturgyStage = (index, name, duration) => {
   stopNarration();
   $("#stage-label").textContent =
     index < 0
-      ? "IN THE PEACE OF THE CATHEDRAL"
+      ? "IN THE PEACE OF THE CHAPEL"
       : $("#office").value === "messes"
         ? "THE ORDER OF MASS"
         : $("#office").selectedOptions[0].textContent.toUpperCase();
@@ -996,12 +1009,12 @@ if ("serviceWorker" in navigator)
     .register("sw.js")
     .then(() => navigator.serviceWorker.ready)
     .then(() => {
-      toast("The cathedral is being prepared for offline visits.");
+      toast("The chapel is being prepared for offline visits.");
     })
     .catch((e) => console.warn("Offline installation unavailable", e));
 navigator.serviceWorker?.addEventListener("message", (e) => {
   if (e.data === "offline-ready")
-    toast("The cathedral and sacred recordings are ready offline.");
+    toast("The chapel and sacred recordings are ready offline.");
 });
 loadLiturgy();
 
@@ -1027,9 +1040,9 @@ fetch("data/materials.json")
   })
   .catch(() => {});
 const lightPresets = {
-  radiance: { sun: 1.25, bloom: 0.75, exposure: 1.6, rays: 1.25 },
-  vespers: { sun: 0.1, bloom: 0.9, exposure: 1.6, rays: 0.4 },
-  incense: { sun: 0.85, bloom: 1.05, exposure: 1.45, rays: 2.1 },
+  radiance: { sun: 1.1, bloom: 0.55, exposure: 1.35, rays: 0.65 },
+  vespers: { sun: 0.1, bloom: 0.65, exposure: 1.5, rays: 0.25 },
+  incense: { sun: 0.85, bloom: 0.65, exposure: 1.35, rays: 1.4 },
 };
 document.querySelectorAll("[data-light-preset]").forEach(
   (button) =>

@@ -11,23 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless(shutil.which("cc"), "native C compiler required")
 class GeometryTest(unittest.TestCase):
-    def test_arch_profiles_vault_junctions_and_indexed_mesh(self):
+    def test_chapel_budget_bounds_winding_and_indexed_mesh(self):
         source = (ROOT / "src/cathedral.c").read_text()
         geometry = source[
             source.index("#define PI") : source.index('#include "shaders.h"')
         ]
         checks = r"""
 int main(void) {
-  V a={-6.5,26,2},b={6.5,26,2};
-  V start=gothicPoint(a,b,7,0),end=gothicPoint(a,b,7,1),apex=gothicPoint(a,b,7,.5);
-  if(fabsf(start.x-a.x)>.0001f || fabsf(end.x-b.x)>.0001f || fabsf(apex.y-33)>.0001f)return 1;
-  for(int i=0;i<=100;i++) {
-    float t=i/100.f;V point=gothicPoint(a,b,7,t);
-    V web=vaultPoint(0,5.6,6.5,3.6,26,7,point.x/6.5f,-1);
-    if(fabsf(web.y-point.y)>.002f)return 2;
-  }
   scene();
   if(count%6 || opaqueCount%6 || count>=MAXV)return 3;
+  if(count/3>250000 || count/3<50000)return 7;
+  for(int i=0;i<count;i++) {
+    if(fabsf(verts[i].p[0])>5.5f || verts[i].p[1]>9.2f || verts[i].p[2]<-1 || verts[i].p[2]>19)return 8;
+  }
   for(int i=0;i<count;i+=6) {
     /* The GPU compressor retains 0,1,2,5, so these must be duplicates. */
     if(memcmp(&verts[i],&verts[i+3],sizeof(Vertex)) || memcmp(&verts[i+2],&verts[i+4],sizeof(Vertex)))return 4;
@@ -41,7 +37,7 @@ int main(void) {
   if(invalid)return 5;
   for(int i=0;i<opaqueCount;i+=3) {
     int material=(int)verts[i].m;
-    if(material!=13 && material!=14)continue;
+    if(material!=13 && material!=15)continue;
     V a,b,c,na,nb,nc;
     memcpy(&a,verts[i].p,12);memcpy(&b,verts[i+1].p,12);memcpy(&c,verts[i+2].p,12);
     memcpy(&na,verts[i].n,12);memcpy(&nb,verts[i+1].n,12);memcpy(&nc,verts[i+2].n,12);

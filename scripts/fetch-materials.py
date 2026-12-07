@@ -12,18 +12,6 @@ SOURCES = [
         "nor_gl",
         "2K dressed stone OpenGL normal map",
     ),
-    (
-        "stone-arm",
-        "sandstone_blocks_08",
-        "arm",
-        "Stone ambient occlusion, roughness and metal channels",
-    ),
-    (
-        "stone-height",
-        "sandstone_blocks_08",
-        "disp",
-        "Stone displacement height for parallax relief",
-    ),
     ("marble", "marble_01", "diff", "Photographed veined marble"),
     ("wood", "wood_table", "diff", "Photographed wood grain"),
 ]
@@ -71,9 +59,18 @@ if __name__ == "__main__":
             "file": "textures/saraceni.jpg",
             "sha256": hashlib.sha256(data).hexdigest(),
             "bytes": len(data),
-            "changes": "Original public-domain image used in an imagined Baroque setting; not a claim about the historical furnishings of Notre-Dame.",
+            "changes": "Original public-domain image used as an altarpiece in an imagined Baroque chapel; not a claim about a historical collection.",
         }
     )
+    # The original generated fresco is a checked-in asset, not a reproducible
+    # remote download. Retain its separate provenance when refreshing photos.
+    manifest = ROOT / "data/materials.json"
+    if manifest.exists():
+        for record in json.loads(manifest.read_text()):
+            if record["id"] == "chapel-fresco":
+                data = (ROOT / record["file"]).read_bytes()
+                record.update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+                records.append(record)
     (ROOT / "data/materials.json").write_text(
         json.dumps(records, ensure_ascii=False, indent=2)
     )

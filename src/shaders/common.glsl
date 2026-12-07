@@ -1,12 +1,12 @@
 // Shared by the physical material and volumetric-light passes.
 const float PI=3.14159265359;
-const vec3 SUN=vec3(0.282216,0.940721,-0.188144);
+const vec3 SUN=normalize(vec3(.61,.73,-.30));
 uniform sampler2D uShadow;
 uniform mat4 uLightVP;
 float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash31(i),hash31(i+vec3(1,0,0)),f.x),mix(hash31(i+vec3(0,1,0)),hash31(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash31(i+vec3(0,0,1)),hash31(i+vec3(1,0,1)),f.x),mix(hash31(i+vec3(0,1,1)),hash31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float shadowRaw(vec3 p,float bias){vec4 q=uLightVP*vec4(p,1);vec3 uv=q.xyz/q.w*.5+.5;if(any(lessThan(uv,vec3(0)))||any(greaterThan(uv,vec3(1))))return 1.;return step(uv.z-bias,texture(uShadow,uv.xy).r);}
-float shadowSoft(vec3 p,float bias){vec4 q=uLightVP*vec4(p,1);vec3 uv=q.xyz/q.w*.5+.5;if(any(lessThan(uv,vec3(0)))||any(greaterThan(uv,vec3(1))))return 1.;float s=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=step(uv.z-bias,texture(uShadow,uv.xy+vec2(x,y)/2048.).r);return s/9.;}
+float shadowSoft(vec3 p,float bias){vec4 q=uLightVP*vec4(p,1);vec3 uv=q.xyz/q.w*.5+.5;if(any(lessThan(uv,vec3(0)))||any(greaterThan(uv,vec3(1))))return 1.;float s=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=step(uv.z-bias,texture(uShadow,uv.xy+vec2(x,y)/1024.).r);return s/9.;}
 vec3 glassColor(vec2 q){
  float r=length(q),a=atan(q.y,q.x),sector=floor((a+PI)/(2.*PI)*16.);
  float ring=floor(r*10.);float id=mod(sector*3.+ring,11.);
@@ -22,30 +22,20 @@ vec3 glassColor(vec2 q){
  float waviness=.88+.12*noise3(vec3(q*35.,2.));
  return mix(vec3(.003),color*waviness,lead);
 }
+// The chapel has three round-headed windows along each side. Project the
+// afternoon sun through the east wall; geometry and transmission share metres.
 vec3 windowLight(vec3 p){
- float dx=6.1-p.x;float wy=p.y+dx*3.3333,wz=p.z-dx*.6667;
- float bay=floor((wz-2.)/7.2),x=mod(wz-2.,7.2)-3.6;
- float lancet=step(22.,wy)*step(wy,30.-.12*x*x)*step(abs(x),1.91)*step(0.,bay)*step(bay,11.);
- if(bay==7.||bay==8.)lancet=0.;
- // The large transept rose casts a second, circular pool of colored light.
- float rx=23.-p.x;vec2 rq=vec2(p.z-rx*.6667-60.,p.y+rx*3.3333-22.)/6.55;
- float rose=step(length(rq),.98)*step(p.x,22.9);
- if(lancet<.5&&rose<.5)return vec3(0.);
- vec3 col=lancet>.5?glassColor(vec2(x*.45,(wy-26.)*.23)):vec3(0.);
- vec3 roseColor=rose>.5?glassColor(rq):vec3(0.);
-
- // Light scatters through glass: the warm sun remains present in every hue.
- return max((col*.72+vec3(.14,.12,.08))*lancet,(roseColor*.8+vec3(.10))*rose);
+ float dx=4.81-p.x,wy=p.y+dx*(.73/.61),wz=p.z-dx*(.30/.61);
+ float nearest=clamp(floor((wz-3.35)/5.1+.5),0.,2.);
+ float x=wz-(3.35+nearest*5.1),head=5.57+sqrt(max(0.,.68*.68-x*x));
+ float inside=step(abs(x),.66)*step(3.58,wy)*step(wy,head)*step(p.x,4.8);
+ float lead=mix(.75,1.,smoothstep(.01,.04,abs(sin(wy*7.3))));
+ return vec3(.60,.47,.28)*inside*lead;
 }
-// A low-frequency transmission model keeps volumetric integration clean;
-// fine painted glass remains in the surface and projected-light passes.
 vec3 volumeLight(vec3 p){
- float dx=6.1-p.x,wy=p.y+dx*3.3333,wz=p.z-dx*.6667;
- float bay=floor((wz-2.)/7.2),x=mod(wz-2.,7.2)-3.6;
- float lancet=smoothstep(21.9,22.6,wy)*(1.-smoothstep(29.,30.,wy))*(1.-smoothstep(1.35,1.95,abs(x)))*step(0.,bay)*step(bay,11.);
- if(bay==7.||bay==8.)lancet=0.;
- float rx=23.-p.x;vec2 rq=vec2(p.z-rx*.6667-60.,p.y+rx*3.3333-22.)/6.55;
- float rose=1.-smoothstep(.86,1.,length(rq));
- vec3 tint=mix(vec3(.17,.22,.38),vec3(.44,.31,.13),.5+.5*sin(wy*.43+wz*.21));
- return tint*lancet+vec3(.19,.18,.31)*rose;
+ float dx=4.81-p.x,wy=p.y+dx*(.73/.61),wz=p.z-dx*(.30/.61);
+ float nearest=clamp(floor((wz-3.35)/5.1+.5),0.,2.);
+ float x=abs(wz-(3.35+nearest*5.1));
+ float beam=smoothstep(3.5,3.7,wy)*(1.-smoothstep(5.9,6.22,wy))*(1.-smoothstep(.50,.72,x))*step(p.x,4.8);
+ return vec3(.32,.24,.12)*beam;
 }

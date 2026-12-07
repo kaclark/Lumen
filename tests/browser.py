@@ -48,14 +48,14 @@ with sync_playwright() as p:
     page.evaluate("navigator.serviceWorker.ready")
     page.wait_for_function("!!navigator.serviceWorker.controller")
     page.wait_for_timeout(1000)
-    assert page.evaluate("Module.canvas.width") == 1440, (
-        "canvas backing resolution matches viewport"
+    assert page.evaluate("Module.canvas.width") == 1224, (
+        "balanced mode caps backing resolution"
     )
-    assert page.evaluate("Module._cathedral_stat(3)") > 3000000, (
-        "real procedural mesh uploaded"
+    assert 150000 < page.evaluate("Module._cathedral_stat(3)") < 750000, (
+        "detailed chapel stays inside its geometry budget"
     )
     assert page.evaluate(
-        "Object.values(window.materialStatus).length===7 && Object.values(window.materialStatus).every(x=>x==='ready')"
+        "Object.values(window.materialStatus).length===6 && Object.values(window.materialStatus).every(x=>x==='ready')"
     ), "all physical materials loaded"
     assert page.evaluate("Module._cathedral_stat(6)") == 1, (
         "HDR buffer on supported GPU"
@@ -69,13 +69,34 @@ with sync_playwright() as p:
         )
         == 0
     ), "WebGL2 rendering has no GL error"
-    page.screenshot(path=str(OUT / "welcome.png"))
+    assert page.evaluate("Module._cathedral_stat(9)") < 25_000_000, (
+        "GPU mesh below 25 MB"
+    )
+    # The entrance and paused dialogs should not run the GPU at full frame rate.
+    before = page.evaluate("Module._cathedral_stat(10)")
+    page.wait_for_timeout(1100)
+    idle_frames = page.evaluate("Module._cathedral_stat(10)") - before
+    assert 0 < idle_frames <= 5, f"paused frame cap: {idle_frames}"
+    page.evaluate(
+        "Object.defineProperty(document,'hidden',{configurable:true,get:()=>true})"
+    )
+    before = page.evaluate("Module._cathedral_stat(10)")
+    page.wait_for_timeout(500)
+    assert page.evaluate("Module._cathedral_stat(10)") == before, (
+        "hidden document stops drawing"
+    )
+    page.evaluate("delete document.hidden")
+    page.screenshot(path=str(OUT / "chapel-welcome.png"))
     page.evaluate(
         "Module._cathedral_setting(2,0);Module._cathedral_resize(innerWidth,innerHeight)"
     )
     page.locator("[data-mode=wander]").click()
     page.locator("#enter").click()
     page.wait_for_function("Module._cathedral_stat(2)===1")
+    before = page.evaluate("Module._cathedral_stat(10)")
+    page.wait_for_timeout(600)
+    visit_frames = page.evaluate("Module._cathedral_stat(10)") - before
+    assert 0 < visit_frames <= 20, f"visiting frame cap: {visit_frames}"
     page.locator("#cathedral").focus()
     z = page.evaluate("Module._cathedral_stat(1)")
     page.keyboard.down("w")
@@ -86,15 +107,15 @@ with sync_playwright() as p:
     page.wait_for_function("Module._cathedral_stat(5)<1.65", timeout=30000)
     page.locator("#view-next").click()
     page.wait_for_timeout(400)
-    assert page.evaluate("Module._cathedral_stat(1)") > 60, "sanctuary viewpoint"
+    assert page.evaluate("Module._cathedral_stat(1)") > 11, "chapel altar viewpoint"
     page.keyboard.press("h")
     page.wait_for_timeout(600)
-    page.screenshot(path=str(OUT / "sanctuary.png"))
+    page.screenshot(path=str(OUT / "chapel-altar.png"))
     page.keyboard.press("h")
     page.locator("#view-next").click()
     page.wait_for_timeout(600)
     page.keyboard.press("h")
-    page.screenshot(path=str(OUT / "rose.png"))
+    page.screenshot(path=str(OUT / "chapel-window.png"))
     page.keyboard.press("h")
     page.locator("#book-open").click()
     assert page.evaluate("Module._cathedral_stat(2)") == 0, (
@@ -144,7 +165,7 @@ with sync_playwright() as p:
     page.locator("#sound .close").click()
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(500)
-    page.screenshot(path=str(OUT / "mobile.png"))
+    page.screenshot(path=str(OUT / "chapel-mobile.png"))
     assert (
         page.locator("#enter").bounding_box()["x"]
         + page.locator("#enter").bounding_box()["width"]
@@ -152,7 +173,7 @@ with sync_playwright() as p:
     )
     page.locator("#settings-open").click()
     page.locator("[data-light-preset=incense]").click()
-    assert float(page.locator("#rays").input_value()) > 2, (
+    assert float(page.locator("#rays").input_value()) > 1, (
         "incense preset controls the volume pass"
     )
     page.locator("[data-light-preset=radiance]").click()
@@ -183,7 +204,7 @@ with sync_playwright() as p:
             {
                 "result": "passed",
                 "checks": [
-                    "GPU boot and backing resolution",
+                    "GPU boot, bounded resolution, <25 MB mesh, 30 fps visit cap, idle cap and hidden-tab suspension",
                     "walking and kneeling",
                     "viewpoints",
                     "modal pause",

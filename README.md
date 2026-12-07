@@ -1,6 +1,6 @@
-# Lumen · A Cathedral Experience
+# Lumen · A Baroque Chapel
 
-A locally hosted, installable PWA built in the manner of **Erim-Strike**: a **C11 engine, embedded Lua, SDL2, and WebAssembly**, with a browser shell. Cathedral geometry and lighting render on the **client GPU through WebGL2**. No runtime game-engine CDN or external model assets are required.
+A locally hosted, installable PWA built in the manner of **Erim-Strike**: a **C11 engine, embedded Lua, SDL2, and WebAssembly**, with a browser shell. Chapel geometry and lighting render on the **client GPU through WebGL2**. No runtime game-engine CDN or external model assets are required.
 
 ## Run with Docker
 
@@ -15,10 +15,10 @@ Open **http://localhost:8088**. The port is bound to loopback. To use another po
 ## The experience
 
 - **Attend Mass:** a paced educational order with real date-specific readings, progressive scripture captions, Latin ordinary, contemplation, and a separately identified AI devotional reflection.
-- **Wander:** move freely through the nave, double aisles, sanctuary, choir, and candle chapel.
-- **Behold:** a slow cinematic camera through the cathedral.
+- **Wander:** walk through a small chapel, approach the altar, and look closely at the carved ceiling and gilded reredos.
+- **Behold:** a slow cinematic camera through the chapel.
 - **Book of hours:** select a date, a Mass where several are appointed, Vespers, Compline, or a Miserere listening meditation. Read complete official French scripture and office texts.
-- **Soundscape:** five bundled, real recordings, volume, and adjustable cathedral reverberation.
+- **Soundscape:** five bundled, real recordings, volume, and adjustable chapel reverberation.
 - **Light:** adjustable daylight, bloom, and GPU rendering resolution.
 - **Narration:** optional device speech synthesis for scripture (French), the ordinary (Latin, voice availability varies), and reflection (English).
 
@@ -26,19 +26,20 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 ## Client rendering
 
-The architectural mesh now uses fitted stone drums with bevelled bed joints, bundled pier shafts, two-centred circular pointed arches, individual radial voussoirs, deep layered archivolts, splayed window mouldings, and intersecting groin vault webs. Vault boundaries meet the transverse arch profiles; the nave and double aisles have actual curved ceiling surfaces. Capitals use solid curled, lobed acanthus leaves with raised midribs and carved edges. Turned bases, choir stalls, the vine-wrapped baldachin, sunburst, chandeliers, organ and framed Baroque art remain generated in C. Indexed quads reduce vertex-buffer memory by one third.
+The experience is now an **original 10 × 18 metre Baroque chapel**, with warm stucco, dark marble, paired twisted gilded columns, carved foliage, a painted reredos, a broken pediment, a small chandelier, amber windows, and a coffered barrel ceiling. The altar and ceiling receive most of the detail. The room is imagined; it does not reproduce a particular historic church.
 
-Wall masonry uses **2K albedo, OpenGL normal, ambient occlusion/roughness, and height maps**. Shallow parallax occlusion supplies dressed-stone relief, while the bevelled pier courses and reachable ashlar walls are geometry. Carved stone uses blended grain projections, mineral mottling, tool marks and fine derivative bump, so photographed mortar no longer runs across capitals. Depth-derived contact occlusion adds weight to reveals and the junctions between ornaments. This is a heavier desktop scene; the quality setting reduces render resolution, MSAA and effects, but currently retains the architectural mesh.
+The chapel contains **172,650 triangles**, compared with 3,121,868 in the previous cathedral: **94.5% fewer**. Indexed geometry occupies about **20.0 MB** of GPU buffers instead of 362 MB. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, correct surface winding, and quad indexing. The previous cathedral remains in Git history.
 
-The modelling reference for this pass was Ubisoft’s [Notre-Dame: Journey Back in Time screenshots](https://store.steampowered.com/app/1341280/NotreDame_de_Paris_Journey_Back_in_Time/), based on its Unity reconstruction. References guide the proportions and treatment of cut stone; no Ubisoft geometry or imagery is bundled.
+Rendering costs are bounded as well as geometry:
 
-The **WebGL2** renderer uses photographed stone, OpenGL normal maps, marble, and wood; GGX metallic lighting; a 2048² geometry shadow map; polished-floor screen-space reflections; animated dust and candlelight; shadowed window-defined volumetric sunlight with a separate half-resolution pass and depth-aware filtering; and a four-pass separable bloom filter. Linear light accumulates in RGBA16F HDR where supported, followed by ACES-style tone mapping and display gamma. The renderer falls back to an ordinary color buffer when floating-point rendering is unavailable. Beautiful quality uses up to 2× MSAA; Radiant uses up to 4× where the GPU supports it. Gentle disables MSAA and reflections and reduces volumetric samples and resolution.
+- **Balanced** uses 85% viewport resolution, capped at 1440 × 900, with up to 2× MSAA; Gentle uses 65% and no MSAA. Radiant uses at most native resolution and enables floor reflections.
+- Visiting renders at most **30 fps**; the entrance and paused dialogs render at most **4 fps**. Hidden documents stop drawing.
+- Static directional shadows use a **1024² map** fitted to the chapel, improving effective detail despite the smaller texture.
+- Incense light integrates **8 samples at quarter resolution** in Balanced, rather than 32 at half resolution. Gentle uses 6 samples; Radiant uses 16. Bloom uses two half-resolution passes instead of four.
+- Materials retain GGX shading, photographed marble/wood/stone, HDR where supported and tone mapping. Costly stone parallax, depth-derived ambient occlusion, and layered procedural noise have been removed. Floor reflections are reserved for Radiant.
+- Old saved cathedral settings migrate once to the lighter Balanced chapel profile; audio and liturgical preferences persist.
 
-Settings offer daylight, exposure, bloom, incense light, and **Radiance / Vespers / Incense** lighting presets. The wider architectural field of view and sanctuary viewpoint frame the whole canopy. The original liturgy, music, walking controls, and offline behavior continue to use the same engine.
-
-This remains an original procedural interpretation, **not a survey-accurate Notre-Dame reconstruction or Assassin’s Creed Unity fidelity**. The Gothic structure and imagined Baroque ornament intentionally combine eras. The artwork and furniture are creative placements, not claims about Notre-Dame’s collection. Screen-space reflections and analytical window transmission are approximations; this is not a path tracer. The model is one navigable interior scene.
-
-Architectural reference: [Notre-Dame’s published plans and dimensions](https://www.notredamedeparis.fr/en/understand/architecture/plans/) and [interior architecture](https://www.notredamedeparis.fr/en/understand/architecture/interior-architecture/).
+These are measured mesh counts and explicit rendering limits, not a claim about frame rate or power on every device. Liturgy, official readings, sequential reflections, music and offline installation continue to use the C/Lua/WebAssembly engine.
 
 ## Liturgy and scripture
 
@@ -80,7 +81,7 @@ After the first successful online visit, the service worker caches the complete 
 
 ## Physical materials and artwork
 
-Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: Sandstone Blocks 08 (2K albedo, OpenGL normal, AO/roughness/metal and displacement), Marble 01, and Wood Table. The framed painting is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce these downloads. All maps and artwork join the PWA’s offline cache.
+Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: Sandstone Blocks 08 (2K albedo and OpenGL normal), Marble 01, and Wood Table. The ceiling medallion is original imagined artwork made with the built-in imagegen tool, stored at [`web/textures/chapel-fresco.jpg`](web/textures/chapel-fresco.jpg). Its exact generation prompt, tool, and provenance are in [`web/data/chapel-fresco.json`](web/data/chapel-fresco.json); it is not a photograph or reproduction of an existing fresco. It is mapped onto a curved oval with only 48 triangles. The framed altarpiece is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce the photographic downloads while preserving the generated fresco and its provenance. All maps and artwork join the PWA’s offline cache.
 
 ## Recording provenance
 
@@ -105,15 +106,15 @@ uv run python -m unittest discover -s tests -p 'test_*.py'
 uv run --with playwright python tests/browser.py
 ```
 
-The browser test uses installed Chromium or `PLAYWRIGHT_CHROMIUM_EXECUTABLE`; if none is installed, explicitly install one with `uv run --with playwright python -m playwright install chromium`. Tests cover real WASM/GPU startup, canvas resolution, movement, kneeling, viewpoints, reading provenance, export, Mass and Vespers, mobile fit, and offline engine/music/reading access. Model tests use fixtures to verify incremental work, synthesis order, provenance, and failure behavior; they do not spend API credits. Browser screenshots are saved in `.build/`.
+The browser test uses installed Chromium or `PLAYWRIGHT_CHROMIUM_EXECUTABLE`; if none is installed, explicitly install one with `uv run --with playwright python -m playwright install chromium`. Tests cover mesh budgets, winding, real WASM/GPU startup, bounded canvas resolution, paused frame caps, hidden-document suspension, movement, kneeling, viewpoints, reading provenance, export, Mass and Vespers, mobile fit, and offline engine/music/reading access. Model tests use fixtures to verify incremental work, synthesis order, provenance, and failure behavior; they do not spend API credits. Browser screenshots are saved in `.build/`.
 
 For host development with Emscripten installed: `bash scripts/build.sh`, then `BIND=127.0.0.1 PORT=8088 python3 server/app.py`. Production/local preview should use Compose.
 
 ## Source map
 
 - `src/cathedral.c`: C geometry, camera, collision, and Lua-driven liturgy.
-- `src/stonework.h`: fitted masonry, bevelled piers, circular Gothic arches, voussoirs and groin vaults.
-- `src/ornament.h`: carved capitals, scrollwork, statues, tracery, canopy, and other Baroque geometry.
+- `src/chapel.h`: compact chapel shell, ceiling, altar, reredos, windows, pews and chandelier.
+- `src/ornament.h`: shared carved capitals, solid foliage, scrollwork, statues, gilded frames and twisted columns.
 - `src/renderer.h`: WebGL2 materials, indexed mesh upload, shadow map, HDR, MSAA, and bloom.
 - `src/shaders/`: readable GLSL for physical materials, shadows, volume integration, reflections, and postprocessing.
 - `scripts/embed-shaders.py`: embeds GLSL into the C build without runtime shader downloads.

@@ -9,26 +9,26 @@
     <meta name="theme-color" content="#111313" />
     <meta
       name="description"
-      content="An immersive cathedral of light, sacred music, and the living liturgical year. A client GPU rendered C11 and WebAssembly experience."
+      content="An intimate Baroque chapel of light, sacred music, and the living liturgical year. A client GPU rendered C11 and WebAssembly experience."
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <link rel="stylesheet" href="style.css" />
-    <title>LUMEN · A Cathedral Experience</title>
+    <title>LUMEN · A Baroque Chapel</title>
   </head>
   <body>
     <canvas
       id="cathedral"
       tabindex="0"
-      aria-label="Interactive three dimensional cathedral. WASD to walk, drag or mouse to look, arrow keys to look, Escape to pause."
+      aria-label="Interactive three dimensional Baroque chapel. WASD to walk, drag or mouse to look, arrow keys to look, Escape to pause."
     ></canvas>
     <div class="grain" aria-hidden="true"></div>
     <div class="shade" aria-hidden="true"></div>
     <header>
       <a class="wordmark" href="#" aria-label="Lumen home"
         ><span class="cross">✣</span> LUMEN<span class="wordmark-sub"
-          >A CATHEDRAL EXPERIENCE</span
+          >A BAROQUE CHAPEL</span
         ></a
       >
       <nav>
@@ -43,12 +43,10 @@
       </nav>
     </header>
     <main id="welcome">
-      <div class="eyebrow">
-        <span></span> PARIS · IN THE PRESENCE OF THE ETERNAL
-      </div>
+      <div class="eyebrow"><span></span> IN THE PRESENCE OF THE ETERNAL</div>
       <h1>Let there<br />be <em>light.</em></h1>
       <p class="intro">
-        Beneath the vaults of Notre-Dame, time falls away.<br />Enter a world of
+        Within a small Baroque chapel, time falls away.<br />Enter a world of
         sacred music, living liturgy,<br />and light made visible.
       </p>
       <div
@@ -72,7 +70,7 @@
         ><span class="button-star">✧</span>
       </button>
       <p class="enter-note" id="load-note" role="status">
-        Preparing the cathedral on your GPU
+        Preparing the chapel on your GPU
       </p>
     </main>
     <aside id="today-card">
@@ -89,7 +87,7 @@
     <div id="place">
       <span class="place-line"></span>
       <div>
-        <span class="eyebrow">NOTRE-DAME DE PARIS</span>
+        <span class="eyebrow">AN INTIMATE BAROQUE CHAPEL</span>
         <p>Stone. Silence. The sublime.</p>
       </div>
       <span class="place-date">A VISION OF THE XV–XVIII CENTURIES</span>
@@ -103,7 +101,7 @@
       <div id="subtitle">
         <div class="eyebrow" id="stage-label">IN CONTEMPLATION</div>
         <h2 id="stage-title">Be still, and know.</h2>
-        <p id="stage-caption">A cathedral of light and sound.</p>
+        <p id="stage-caption">A chapel of light and sound.</p>
         <button id="next-stage" class="text-button">
           Continue the liturgy ＋
         </button>
@@ -216,7 +214,7 @@
           type="range"
           min="0"
           max="2"
-          value="0.85"
+          value="0.55"
           step="0.05" /></label
       ><label
         >Exposure<input
@@ -224,7 +222,7 @@
           type="range"
           min="0.5"
           max="3"
-          value="1.6"
+          value="1.35"
           step="0.05"
       /></label>
       <label
@@ -233,7 +231,7 @@
           type="range"
           min="0"
           max="3"
-          value="1.2"
+          value="0.65"
           step="0.05"
       /></label>
       <div class="lighting-presets">
@@ -245,7 +243,7 @@
         >Rendering quality<select id="quality">
           <option value="0">Gentle · lower GPU load</option>
           <option value="1" selected>Beautiful · balanced</option>
-          <option value="2">Radiant · high resolution</option>
+          <option value="2">Radiant · extra reflections</option>
         </select></label
       >
       <p id="gpu-info" class="muted">Initializing client GPU…</p>
@@ -279,7 +277,7 @@
           step="0.01"
           value="0.65" /></label
       ><label
-        >Cathedral reverberation<input
+        >Chapel reverberation<input
           id="reverb"
           type="range"
           min="0"
@@ -300,27 +298,21 @@
       </div>
       <h2>Made of stone & song</h2>
       <p>
-        An original procedural interpretation of Notre-Dame, inspired by its
-        scale, double aisles, ribbed vaults, and rose windows. This is an
-        evolving reconstruction, not a survey model or an Assassin’s Creed
-        asset.
+        An original, intimate Baroque chapel: a painted altar screen, twisted
+        gilded columns, marble panels, warm stucco, carved foliage, amber
+        windows, and a coffered barrel ceiling. The room is imagined; it does
+        not reproduce a particular historical church.
       </p>
       <p>
-        Built in C11, Lua, SDL2, and WebAssembly. Geometry, stained glass,
-        projected light, haze, and bloom render on the client GPU through WebGL.
-        Fitted stone piers, deep carved arches, intersecting vaults, 2K stone materials, physical metallic
-        lighting, contact occlusion, geometry shadows, polished marble reflections, and shadowed
-        volumetric sunlight render through WebGL2. Light is accumulated in HDR
-        where supported. The ornament is an imagined Baroque interpretation,
-        rather than a claim about Notre-Dame’s historical furnishings.
+        Built in C11, Lua, SDL2, and WebAssembly, with client GPU rendering. The
+        compact scene concentrates its modelling around the altar and ceiling.
+        Balanced rendering caps resolution and frame rate; paused visits slow to
+        four frames per second, and hidden tabs stop drawing. Scripture, sacred
+        music, and the living liturgical calendar remain at the heart of the
+        experience.
       </p>
       <p>
-        <a
-          href="https://www.notredamedeparis.fr/en/understand/architecture/plans/"
-          target="_blank"
-          rel="noopener"
-          >Notre-Dame · plans & dimensions</a
-        ><br /><a href="https://api.aelf.org/" target="_blank" rel="noopener"
+        <a href="https://api.aelf.org/" target="_blank" rel="noopener"
           >AELF · official liturgy API</a
         >
       </p>
