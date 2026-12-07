@@ -1,0 +1,62 @@
+[
+  {
+    "id": "miserere",
+    "title": "Allegri - Miserere Mei, Deus - Ensamble Escénico Vocal (audio)",
+    "file": "audio/miserere.ogg",
+    "artist": "Ensamble Escénico Vocal",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Allegri_-_Miserere_Mei,_Deus_-_Ensamble_Esc%C3%A9nico_Vocal_(audio).ogg",
+    "sha256": "2fefe35ff3bf970cc5314401e0772883a60873a13289972c47e941d9fb01bced",
+    "bytes": 4050409,
+    "changes": "Original recording, unmodified. Optional playback reverberation is applied in real time."
+  },
+  {
+    "id": "rorate",
+    "title": "Rorate",
+    "file": "audio/rorate.ogg",
+    "artist": "Membeth",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Rorate.ogg",
+    "sha256": "a4ce08ba03a31dec4fa1fcaba4c8bb4d6ccddef580428186fc91f88b7d83158d",
+    "bytes": 946785,
+    "changes": "Original recording, unmodified. Optional playback reverberation is applied in real time."
+  },
+  {
+    "id": "kyrie",
+    "title": "Schola Gregoriana-Kyrie eleison",
+    "file": "audio/kyrie.ogg",
+    "artist": "Schola Gregoriana",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Schola_Gregoriana-Kyrie_eleison.ogg",
+    "sha256": "b91746136834a8dac8218dbfbd07adcd8a3a49c78b8bb4ab2baf4a1019150a25",
+    "bytes": 579366,
+    "changes": "Original recording, unmodified. Optional playback reverberation is applied in real time."
+  },
+  {
+    "id": "pater",
+    "title": "Schola Gregoriana-Pater Noster",
+    "file": "audio/pater.ogg",
+    "artist": "Schola Gregoriana",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Schola_Gregoriana-Pater_Noster.ogg",
+    "sha256": "10185eb85c26b2774ec1e37f0bc0cbac1d163b805af7213d5b109319adb46297",
+    "bytes": 1044054,
+    "changes": "Original recording, unmodified. Optional playback reverberation is applied in real time."
+  },
+  {
+    "id": "magnificat",
+    "title": "Schola Gregoriana-Antiphona et Magnificat",
+    "file": "audio/magnificat.ogg",
+    "artist": "Schola Gregoriana",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Schola_Gregoriana-Antiphona_et_Magnificat.ogg",
+    "sha256": "0cf308094c63bb60bd142ca4659899e705b5e2c47e6bbf7137914f7012410504",
+    "bytes": 3180379,
+    "changes": "Original recording, unmodified. Optional playback reverberation is applied in real time."
+  }
+]

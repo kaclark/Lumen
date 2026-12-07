@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#111313" />
+    <meta
+      name="description"
+      content="An immersive cathedral of light, sacred music, and the living liturgical year. A client GPU rendered C11 and WebAssembly experience."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <title>LUMEN · A Cathedral Experience</title>
+  </head>
+  <body>
+    <canvas
+      id="cathedral"
+      tabindex="0"
+      aria-label="Interactive three dimensional cathedral. WASD to walk, drag or mouse to look, arrow keys to look, Escape to pause."
+    ></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+    <header>
+      <a class="wordmark" href="#" aria-label="Lumen home"
+        ><span class="cross">✣</span> LUMEN<span class="wordmark-sub"
+          >A CATHEDRAL EXPERIENCE</span
+        ></a
+      >
+      <nav>
+        <button id="book-open" class="text-button">Book of hours</button
+        ><button
+          id="settings-open"
+          class="icon-button"
+          aria-label="Experience settings"
+        >
+          ☷</button
+        ><button id="install" hidden>Install</button>
+      </nav>
+    </header>
+    <main id="welcome">
+      <div class="eyebrow">
+        <span></span> PARIS · IN THE PRESENCE OF THE ETERNAL
+      </div>
+      <h1>Let there<br />be <em>light.</em></h1>
+      <p class="intro">
+        Beneath the vaults of Notre-Dame, time falls away.<br />Enter a world of
+        sacred music, living liturgy,<br />and light made visible.
+      </p>
+      <div
+        class="experience-picker"
+        role="group"
+        aria-label="Choose your experience"
+      >
+        <button class="choice selected" data-mode="mass">
+          <span class="choice-symbol">✣</span><strong>Attend Mass</strong
+          ><small>The living calendar</small></button
+        ><button class="choice" data-mode="wander">
+          <span class="choice-symbol">⌖</span><strong>Wander</strong
+          ><small>A moment of wonder</small></button
+        ><button class="choice" data-mode="cinema">
+          <span class="choice-symbol">◉</span><strong>Behold</strong
+          ><small>A cinematic meditation</small>
+        </button>
+      </div>
+      <button id="enter" class="primary" disabled>
+        <span id="enter-label">Kindling the light…</span
+        ><span class="button-star">✧</span>
+      </button>
+      <p class="enter-note" id="load-note" role="status">
+        Preparing the cathedral on your GPU
+      </p>
+    </main>
+    <aside id="today-card">
+      <div class="eyebrow">THE LITURGICAL YEAR</div>
+      <div class="today-heading">
+        <span class="liturgical-swatch"></span
+        ><span id="season">The rhythm of sacred time</span>
+      </div>
+      <p id="feast">Opening the book of hours…</p>
+      <button class="text-button" id="today-open">
+        Explore today’s liturgy <span>＋</span>
+      </button>
+    </aside>
+    <div id="place">
+      <span class="place-line"></span>
+      <div>
+        <span class="eyebrow">NOTRE-DAME DE PARIS</span>
+        <p>Stone. Silence. The sublime.</p>
+      </div>
+      <span class="place-date">A VISION OF THE XV–XVIII CENTURIES</span>
+    </div>
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <button id="leave" class="pill">Pause</button
+        ><span id="experience-name">In contemplation</span
+        ><button id="hide-ui" class="pill">Hide interface · H</button>
+      </div>
+      <div id="subtitle">
+        <div class="eyebrow" id="stage-label">IN CONTEMPLATION</div>
+        <h2 id="stage-title">Be still, and know.</h2>
+        <p id="stage-caption">A cathedral of light and sound.</p>
+        <button id="next-stage" class="text-button">
+          Continue the liturgy ＋
+        </button>
+      </div>
+      <div class="walk-controls">
+        <span><kbd>W A S D</kbd> Walk</span><span><kbd>DRAG</kbd> Look</span
+        ><button id="kneel">Kneel · K</button
+        ><button id="view-next">Next viewpoint · V</button
+        ><button id="fullscreen">Fullscreen · F</button>
+      </div>
+      <div id="touch-pad">
+        <button data-move="0,1" aria-label="Walk forward">W</button
+        ><button data-move="-1,0" aria-label="Walk left">A</button
+        ><button data-move="0,-1" aria-label="Walk backward">S</button
+        ><button data-move="1,0" aria-label="Walk right">D</button>
+      </div>
+    </div>
+    <footer id="soundbar">
+      <button
+        id="audio-toggle"
+        class="audio-icon"
+        aria-label="Play sacred music"
+      >
+        ♫
+      </button>
+      <div class="track">
+        <span class="eyebrow">SACRED SOUND</span
+        ><span id="track-title">Rorate cæli · Gregorian chant</span>
+      </div>
+      <div class="wave" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <button id="sound-open" class="text-button">Soundscape</button
+      ><span class="headphones">Headphones recommended</span>
+    </footer>
+    <dialog id="book">
+      <div class="dialog-head">
+        <span class="eyebrow">THE BOOK OF HOURS</span
+        ><button class="close" aria-label="Close book">×</button>
+      </div>
+      <h2>The living liturgy</h2>
+      <p class="muted">Follow the day, or return to another sacred season.</p>
+      <div class="field-row">
+        <label
+          >Date<input
+            type="date"
+            id="date"
+            min="1970-01-01"
+            max="2100-12-31" /></label
+        ><label
+          >Celebration<select id="office">
+            <option value="messes">Mass</option>
+            <option value="vepres">Vespers</option>
+            <option value="complies">Compline</option>
+            <option value="tenebrae">Miserere · meditation</option>
+          </select></label
+        >
+      </div>
+      <label id="mass-field" hidden
+        >Mass of the day<select id="mass-choice"></select
+      ></label>
+      <div id="calendar-status" role="status"></div>
+      <h3 id="book-feast"></h3>
+      <div id="readings"></div>
+      <section class="reflection-section">
+        <div class="eyebrow">A REFLECTION, PREPARED AS YOU LISTEN</div>
+        <h3>Word becoming contemplation</h3>
+        <p class="muted">
+          During Mass, each reading is considered in turn. A fresh, AI-generated
+          reflection draws the threads together near the homily.
+        </p>
+        <p id="homily-status" role="status">
+          A reflection session begins when you enter Mass.
+        </p>
+        <div id="homily-text"></div>
+        <div class="field-row">
+          <button id="homily-retry">Retry preparation</button
+          ><button id="export-prompt">Download reflection inputs</button>
+        </div>
+      </section>
+      <p class="small">
+        Official readings in French, © AELF, Paris, for personal noncommercial
+        use. The calendar is contemporary (France); the architecture and musical
+        atmosphere evoke earlier centuries. This educational media experience is
+        not a sacramental Mass. AI reflections are identified and are not
+        ecclesiastically approved.
+      </p>
+      <a id="aelf-link" target="_blank" rel="noopener">Read at AELF</a>
+    </dialog>
+    <dialog id="settings">
+      <div class="dialog-head">
+        <span class="eyebrow">SHAPE THE EXPERIENCE</span
+        ><button class="close" aria-label="Close settings">×</button>
+      </div>
+      <h2>Light & atmosphere</h2>
+      <label
+        >Hour of light
+        <input
+          id="sun"
+          type="range"
+          min="0.08"
+          max="1.8"
+          value="1"
+          step="0.01"
+        /><span>Dusk to radiant afternoon</span></label
+      ><label
+        >Bloom
+        <input
+          id="bloom"
+          type="range"
+          min="0"
+          max="2"
+          value="0.85"
+          step="0.05" /></label
+      ><label
+        >Rendering quality<select id="quality">
+          <option value="0">Gentle · lower GPU load</option>
+          <option value="1" selected>Beautiful · balanced</option>
+          <option value="2">Radiant · high resolution</option>
+        </select></label
+      >
+      <p id="gpu-info" class="muted">Initializing client GPU…</p>
+      <label class="checkbox"
+        ><input type="checkbox" id="narration" /> Read scripture and reflections
+        aloud</label
+      >
+      <p class="small">
+        Narration uses your device’s available voices. French scripture is
+        spoken in French; reflections are spoken in English.
+      </p>
+      <label class="checkbox"
+        ><input type="checkbox" id="auto-continue" checked /> Let the liturgy
+        unfold automatically</label
+      ><button id="credits-open">Sources & recording credits</button>
+    </dialog>
+    <dialog id="sound">
+      <div class="dialog-head">
+        <span class="eyebrow">MUSIC IN SACRED SPACE</span
+        ><button class="close" aria-label="Close soundscape">×</button>
+      </div>
+      <h2>The sound of eternity</h2>
+      <p class="muted">Real voices. Ancient words. Room to listen.</p>
+      <div id="tracks"></div>
+      <label
+        >Volume<input
+          id="volume"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.65" /></label
+      ><label
+        >Cathedral reverberation<input
+          id="reverb"
+          type="range"
+          min="0"
+          max="0.7"
+          value="0.23"
+          step="0.01"
+      /></label>
+      <p class="small">
+        Miserere mei, Deus is Allegri’s polyphony, offered as a separate
+        meditation. The soundtrack is an atmospheric collection; it does not
+        claim to reproduce the complete chant propers for each date.
+      </p>
+    </dialog>
+    <dialog id="credits">
+      <div class="dialog-head">
+        <span class="eyebrow">PROVENANCE</span
+        ><button class="close" aria-label="Close credits">×</button>
+      </div>
+      <h2>Made of stone & song</h2>
+      <p>
+        An original procedural interpretation of Notre-Dame, inspired by its
+        scale, double aisles, ribbed vaults, and rose windows. This is an
+        evolving reconstruction, not a survey model or an Assassin’s Creed
+        asset.
+      </p>
+      <p>
+        Built in C11, Lua, SDL2, and WebAssembly. Geometry, stained glass,
+        projected light, haze, and bloom render on the client GPU through WebGL.
+        Colored lighting uses analytical ray projection and pillar occlusion,
+        with layered light shafts. No hardware ray tracing is claimed.
+      </p>
+      <p>
+        <a
+          href="https://www.notredamedeparis.fr/en/understand/architecture/plans/"
+          target="_blank"
+          rel="noopener"
+          >Notre-Dame · plans & dimensions</a
+        ><br /><a href="https://api.aelf.org/" target="_blank" rel="noopener"
+          >AELF · official liturgy API</a
+        >
+      </p>
+      <div id="recording-credits"></div>
+<p class="small">Software and fonts: <a href="licenses/lua.txt">Lua license</a> · <a href="licenses/sdl.txt">SDL2 license</a> · <a href="fonts/OFL-Cormorant.txt">Cormorant Garamond license</a> · <a href="fonts/OFL-Manrope.txt">Manrope license</a></p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <audio id="music" preload="metadata" loop src="audio/rorate.ogg"></audio>
+    <script src="app.js"></script>
+    <script async src="engine.js"></script>
+  </body>
+</html>
