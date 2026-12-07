@@ -39,7 +39,7 @@ with sync_playwright() as p:
     page.goto(BASE)
     page.wait_for_function(
         'window.Module?._cathedral_stat && !document.querySelector("#enter").disabled',
-        timeout=45000,
+        timeout=120000,
     )
     page.wait_for_function(
         'document.querySelector("#calendar-status").textContent.includes("Year")',
@@ -55,7 +55,7 @@ with sync_playwright() as p:
         "real procedural mesh uploaded"
     )
     assert page.evaluate(
-        "Object.values(window.materialStatus).length===5 && Object.values(window.materialStatus).every(x=>x==='ready')"
+        "Object.values(window.materialStatus).length===7 && Object.values(window.materialStatus).every(x=>x==='ready')"
     ), "all physical materials loaded"
     assert page.evaluate("Module._cathedral_stat(6)") == 1, (
         "HDR buffer on supported GPU"
@@ -162,7 +162,7 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_function(
         'window.Module?._cathedral_stat && !document.querySelector("#enter").disabled',
-        timeout=45000,
+        timeout=120000,
     )
     page.wait_for_function(
         'document.querySelector("#calendar-status").textContent.includes("Saved")',

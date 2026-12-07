@@ -9,7 +9,7 @@ EM_JS(void, loadMaterial, (unsigned id, const char *name), {
   const finish = (ok) => {
     window.materialStatus[path] = ok ? 'ready' : 'failed';
     window.lumenTextureReadyCount = (window.lumenTextureReadyCount || 0) + 1;
-    if (window.lumenTextureReadyCount == 5) {
+    if (window.lumenTextureReadyCount == 7) {
       window.gpuTexturesReady = true;
       if (window.lumenGeometryVertices)
         window.engineReady ?.(window.lumenGeometryVertices);
@@ -80,14 +80,14 @@ static void allocateColor(GLuint texture, int w, int h) {
 static void initMaterials(void) {
   const char *paths[] = {"textures/stone.jpg", "textures/stone-normal.jpg",
                          "textures/marble.jpg", "textures/wood.jpg",
-                         "textures/saraceni.jpg"};
+                         "textures/saraceni.jpg", "textures/stone-arm.jpg", "textures/stone-height.jpg"};
   unsigned char fallback[][4] = {{185, 176, 155, 255},
                                  {128, 128, 255, 255},
                                  {190, 185, 174, 255},
                                  {100, 63, 35, 255},
-                                 {90, 65, 35, 255}};
-  glGenTextures(5, materialTex);
-  for (int i = 0; i < 5; i++) {
+                                 {90, 65, 35, 255}, {255, 210, 0, 255}, {128, 128, 128, 255}};
+  glGenTextures(7, materialTex);
+  for (int i = 0; i < 7; i++) {
     glBindTexture(GL_TEXTURE_2D, materialTex[i]);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                  fallback[i]);

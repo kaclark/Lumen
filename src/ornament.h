@@ -1,5 +1,15 @@
 /* Original Baroque-inspired ornament. All geometry is generated in C. */
 static void smoothQuad(V a, V b, V c, V d, V na, V nb, V nc, V nd) {
+  // Keep the geometric winding and interpolated normals in agreement.
+  // Lathed and sculpted surfaces use different parameter directions.
+  if (dot(cross(sub(b, a), sub(c, a)), add(add(na, nb), add(nc, nd))) < 0) {
+    V tmp = b;
+    b = d;
+    d = tmp;
+    tmp = nb;
+    nb = nd;
+    nd = tmp;
+  }
   vertex(a, na, 0, 0);
   vertex(b, nb, 1, 0);
   vertex(c, nc, 1, 1);
@@ -33,7 +43,7 @@ static void lathe(float x, float y, float z, const float profile[][2], int rows,
             r = profile[j][1], r2 = profile[j + 1][1], y0 = profile[j][0] + y,
             y1 = profile[j + 1][0] + y;
       V na = norm((V){cosf(a), -(r2 - r) / maxf(y1 - y0, .001f), sinf(a)}),
-        nb = norm((V){cosf(b), na.y, sinf(b)});
+        nb = norm((V){cosf(b), -(r2 - r) / maxf(y1 - y0, .001f), sinf(b)});
       smoothQuad((V){x + r * cosf(a), y0, z + r * sinf(a)},
                  (V){x + r * cosf(b), y0, z + r * sinf(b)},
                  (V){x + r2 * cosf(b), y1, z + r2 * sinf(b)},
@@ -62,22 +72,59 @@ static void scroll3(V center, V u, V v, float size, float phase, float turns) {
     previous = p;
   }
 }
+/* A solid, curled acanthus blade in its local frame. Lobes, valleys and the
+ * raised midrib are part of the surface, with analytically sampled normals. */
+static V leafPoint(V base, V axis, V side, V out, float size, float t, float w,
+                   int back) {
+  float lobes = .82f + .18f * cosf(t * PI * 10);
+  float width = powf(maxf(0, sinf(t * PI)), .72f) * size * .30f * lobes;
+  float curl = size * (.13f * sinf(t * PI) + .30f * t * t * t);
+  float ridge = size * .095f * powf(1 - w * w, 2) * sinf(t * PI);
+  float veins =
+      size * .018f * cosf(t * PI * 12 + fabsf(w) * 7) * fabsf(w) * sinf(t * PI);
+  float thickness = back ? -.018f * size : .018f * size;
+  return add(base, add(scale(axis, t * size),
+                       add(scale(side, w * width),
+                           scale(out, curl + ridge + veins + thickness))));
+}
 static void leaf3(V base, V direction, V side, float size) {
-  V axis = norm(direction), u = norm(side);
-  for (int k = 0; k < 7; k++) {
-    float t = k / 7.f, t2 = (k + 1) / 7.f;
-    float w = sinf(t * PI) * size * .28f, w2 = sinf(t2 * PI) * size * .28f;
-    V a = add(base, add(scale(axis, t * size),
-                        scale((V){0, 0, -1}, sinf(t * PI) * size * .12f))),
-      b = add(base, add(scale(axis, t2 * size),
-                        scale((V){0, 0, -1}, sinf(t2 * PI) * size * .12f)));
-    quad(add(a, scale(u, -w)), a, b, add(b, scale(u, -w2)), 0, 0, 1, 1);
-    quad(a, add(a, scale(u, w)), add(b, scale(u, w2)), b, 0, 0, 1, 1);
-  }
-  tube(base, add(base, scale(axis, size)), size * .016f, 5);
+  V axis = norm(direction), u = norm(side), out = norm(cross(axis, u));
+  int rows = size > .45f ? 10 : 6, columns = 4;
+  for (int back = 0; back < 2; back++)
+    for (int j = 0; j < rows; j++)
+      for (int i = 0; i < columns; i++) {
+        V p[4], n[4];
+        float ts[] = {j / (float)rows, j / (float)rows, (j + 1) / (float)rows,
+                      (j + 1) / (float)rows};
+        float ws[] = {
+            -1 + 2 * i / (float)columns, -1 + 2 * (i + 1) / (float)columns,
+            -1 + 2 * (i + 1) / (float)columns, -1 + 2 * i / (float)columns};
+        for (int k = 0; k < 4; k++) {
+          float t = ts[k], w = ws[k], e = .001f;
+          p[k] = leafPoint(base, axis, u, out, size, t, w, back);
+          V dt = sub(
+              leafPoint(base, axis, u, out, size, minf(.9999f, t + e), w, back),
+              leafPoint(base, axis, u, out, size, maxf(.0001f, t - e), w,
+                        back));
+          V dw = sub(
+              leafPoint(base, axis, u, out, size, t, minf(1, w + e), back),
+              leafPoint(base, axis, u, out, size, t, maxf(-1, w - e), back));
+          n[k] = scale(norm(cross(dw, dt)), back ? -1 : 1);
+        }
+        smoothQuad(p[0], p[1], p[2], p[3], n[0], n[1], n[2], n[3]);
+      }
+  /* Close both cut edges; the foliage has thickness at close range. */
+  for (int s = -1; s <= 1; s += 2)
+    for (int j = 0; j < rows; j++) {
+      float t = j / (float)rows, t2 = (j + 1) / (float)rows;
+      quad(leafPoint(base, axis, u, out, size, t, s, 0),
+           leafPoint(base, axis, u, out, size, t2, s, 0),
+           leafPoint(base, axis, u, out, size, t2, s, 1),
+           leafPoint(base, axis, u, out, size, t, s, 1), 0, 0, 1, 1);
+    }
 }
 static void carvedCapital(float x, float y, float z, float r) {
-  col(.64, .55, .40, 0);
+  col(.69, .65, .57, 13);
   float profile[][2] = {
       {-.70f, r * .97f},  {-.61f, r * 1.05f}, {-.55f, r * 1.15f},
       {-.49f, r * 1.10f}, {-.40f, r * 1.05f}, {-.15f, r * 1.28f},
@@ -91,7 +138,7 @@ static void carvedCapital(float x, float y, float z, float r) {
       leaf3(base, (V){cosf(a) * .65f, 1, sinf(a) * .65f},
             (V){-sinf(a), 0, cosf(a)}, r * .8f);
     }
-  col(.58, .36, .09, 2);
+  col(.65, .61, .53, 13);
   for (int i = 0; i < 8; i++) {
     float a = i * PI / 4;
     V u = {cosf(a), 0, sinf(a)},
@@ -100,19 +147,13 @@ static void carvedCapital(float x, float y, float z, float r) {
   }
 }
 static void enrichedPillar(float x, float z, float h, float r) {
-  col(.62, .55, .43, 0);
+  col(.68, .64, .56, 13);
   float base[][2] = {{0, r * 1.5f},     {.10f, r * 1.5f},  {.16f, r * 1.35f},
                      {.24f, r * 1.35f}, {.31f, r * 1.18f}, {.40f, r * 1.30f},
                      {.48f, r * 1.30f}, {.56f, r},         {.65f, r}};
   lathe(x, .02, z, base, 9, 28);
-  for (int i = 0; i < 12; i++) {
-    float a = i * PI / 6;
-    tube((V){x + cosf(a) * r * .96f, .65f, z + sinf(a) * r * .96f},
-         (V){x + cosf(a) * r * .96f, h - .68f, z + sinf(a) * r * .96f},
-         r * .075f, 7);
-  }
   carvedCapital(x, h - .18f, z, r);
-  col(.54, .34, .095, 2);
+  col(.66, .62, .54, 13);
   ring3((V){x, .44f, z}, (V){1, 0, 0}, (V){0, 0, 1}, r * 1.31f, .035f, 32);
   ring3((V){x, h + .12f, z}, (V){1, 0, 0}, (V){0, 0, 1}, r * 1.55f, .025f, 32);
 }
@@ -228,7 +269,7 @@ static void richArchitecture(void) {
       enrichedPillar(s * 12.4f, z, 9.4f, .43f);
       if (i < 12 && i != 7 && i != 8) {
         for (int j = 0; j < 3; j++) {
-          col(.60 + j * .045f, .51 + j * .025f, .36, j == 1 ? 2 : 0);
+          col(.67 + j * .02f, .64 + j * .02f, .57 + j * .02f, 13);
           arch((V){s * (6.22f - j * .10f), 11 + j * .10f, z},
                (V){s * (6.22f - j * .10f), 11 + j * .10f, z + 7.2f}, 5,
                .055f + j * .015f, 0, 0);

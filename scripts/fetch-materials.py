@@ -5,8 +5,25 @@ import urllib.request, json, hashlib, concurrent.futures
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
 SOURCES = [
-    ("stone", "white_sandstone_bricks", "diff", "Photographed white sandstone blocks"),
-    ("stone-normal", "white_sandstone_bricks", "nor_gl", "OpenGL sandstone normal map"),
+    ("stone", "sandstone_blocks_08", "diff", "2K dressed sandstone ashlar albedo"),
+    (
+        "stone-normal",
+        "sandstone_blocks_08",
+        "nor_gl",
+        "2K dressed stone OpenGL normal map",
+    ),
+    (
+        "stone-arm",
+        "sandstone_blocks_08",
+        "arm",
+        "Stone ambient occlusion, roughness and metal channels",
+    ),
+    (
+        "stone-height",
+        "sandstone_blocks_08",
+        "disp",
+        "Stone displacement height for parallax relief",
+    ),
     ("marble", "marble_01", "diff", "Photographed veined marble"),
     ("wood", "wood_table", "diff", "Photographed wood grain"),
 ]
@@ -14,7 +31,8 @@ SOURCES = [
 
 def fetch(item):
     key, asset, kind, title = item
-    url = f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{asset}/{asset}_{kind}_1k.jpg"
+    resolution = "2k" if key.startswith("stone") else "1k"
+    url = f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/{resolution}/{asset}/{asset}_{kind}_{resolution}.jpg"
     path = ROOT / "textures" / (key + ".jpg")
     data = urllib.request.urlopen(
         urllib.request.Request(url, headers={"User-Agent": "LumenCathedral/1.1"}),

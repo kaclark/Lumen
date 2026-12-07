@@ -26,7 +26,11 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 ## Client rendering
 
-The interior now contains **1,048,860 triangles**, approximately **10× the first version**. Turned column bases, fluting, acanthus capitals, layered archivolts, foliated vault bosses, lierne ribs, curving rose tracery, chapel statues, elaborate choir stalls, a monumental vine-wrapped baldachin, a gilded sunburst, filigree chandeliers, organ carvings, and framed Baroque art are generated in C. Quads are compacted into indexed GPU geometry to reduce vertex-buffer memory by one third while retaining every triangle.
+The architectural mesh now uses fitted stone drums with bevelled bed joints, bundled pier shafts, two-centred circular pointed arches, individual radial voussoirs, deep layered archivolts, splayed window mouldings, and intersecting groin vault webs. Vault boundaries meet the transverse arch profiles; the nave and double aisles have actual curved ceiling surfaces. Capitals use solid curled, lobed acanthus leaves with raised midribs and carved edges. Turned bases, choir stalls, the vine-wrapped baldachin, sunburst, chandeliers, organ and framed Baroque art remain generated in C. Indexed quads reduce vertex-buffer memory by one third.
+
+Wall masonry uses **2K albedo, OpenGL normal, ambient occlusion/roughness, and height maps**. Shallow parallax occlusion supplies dressed-stone relief, while the bevelled pier courses and reachable ashlar walls are geometry. Carved stone uses blended grain projections, mineral mottling, tool marks and fine derivative bump, so photographed mortar no longer runs across capitals. Depth-derived contact occlusion adds weight to reveals and the junctions between ornaments. This is a heavier desktop scene; the quality setting reduces render resolution, MSAA and effects, but currently retains the architectural mesh.
+
+The modelling reference for this pass was Ubisoft’s [Notre-Dame: Journey Back in Time screenshots](https://store.steampowered.com/app/1341280/NotreDame_de_Paris_Journey_Back_in_Time/), based on its Unity reconstruction. References guide the proportions and treatment of cut stone; no Ubisoft geometry or imagery is bundled.
 
 The **WebGL2** renderer uses photographed stone, OpenGL normal maps, marble, and wood; GGX metallic lighting; a 2048² geometry shadow map; polished-floor screen-space reflections; animated dust and candlelight; shadowed window-defined volumetric sunlight with a separate half-resolution pass and depth-aware filtering; and a four-pass separable bloom filter. Linear light accumulates in RGBA16F HDR where supported, followed by ACES-style tone mapping and display gamma. The renderer falls back to an ordinary color buffer when floating-point rendering is unavailable. Beautiful quality uses up to 2× MSAA; Radiant uses up to 4× where the GPU supports it. Gentle disables MSAA and reflections and reduces volumetric samples and resolution.
 
@@ -76,7 +80,7 @@ After the first successful online visit, the service worker caches the complete 
 
 ## Physical materials and artwork
 
-Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: White Sandstone Bricks (albedo and normal), Marble 01, and Wood Table. The framed painting is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce these downloads. All maps and artwork join the PWA’s offline cache.
+Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: Sandstone Blocks 08 (2K albedo, OpenGL normal, AO/roughness/metal and displacement), Marble 01, and Wood Table. The framed painting is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce these downloads. All maps and artwork join the PWA’s offline cache.
 
 ## Recording provenance
 
@@ -108,6 +112,7 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 ## Source map
 
 - `src/cathedral.c`: C geometry, camera, collision, and Lua-driven liturgy.
+- `src/stonework.h`: fitted masonry, bevelled piers, circular Gothic arches, voussoirs and groin vaults.
 - `src/ornament.h`: carved capitals, scrollwork, statues, tracery, canopy, and other Baroque geometry.
 - `src/renderer.h`: WebGL2 materials, indexed mesh upload, shadow map, HDR, MSAA, and bloom.
 - `src/shaders/`: readable GLSL for physical materials, shadows, volume integration, reflections, and postprocessing.

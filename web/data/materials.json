@@ -1,27 +1,51 @@
 [
   {
     "id": "stone",
-    "title": "Photographed white sandstone blocks",
+    "title": "2K dressed sandstone ashlar albedo",
     "provider": "Poly Haven",
-    "source": "https://polyhaven.com/a/white_sandstone_bricks",
-    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_sandstone_bricks/white_sandstone_bricks_diff_1k.jpg",
+    "source": "https://polyhaven.com/a/sandstone_blocks_08",
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_diff_2k.jpg",
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "file": "textures/stone.jpg",
-    "sha256": "b578317a0c92a314cf6e380803357fb6981d7487f82d225ccfd54914bea40c90",
-    "bytes": 651114
+    "sha256": "da2f453c7c3683f5b01ca8b365ccf81ebce488afab7661adecd83208fc9aec97",
+    "bytes": 1129500
   },
   {
     "id": "stone-normal",
-    "title": "OpenGL sandstone normal map",
+    "title": "2K dressed stone OpenGL normal map",
     "provider": "Poly Haven",
-    "source": "https://polyhaven.com/a/white_sandstone_bricks",
-    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_sandstone_bricks/white_sandstone_bricks_nor_gl_1k.jpg",
+    "source": "https://polyhaven.com/a/sandstone_blocks_08",
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_nor_gl_2k.jpg",
     "license": "CC0 1.0",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "file": "textures/stone-normal.jpg",
-    "sha256": "7302acff0475b00b039dffd224b5c0496480d408ea1684b7b535c492f576e077",
-    "bytes": 537905
+    "sha256": "735f205de2d44f2e7edddf22d6b7dca5cd2ace000f3f637546302508dd9616c2",
+    "bytes": 954422
+  },
+  {
+    "id": "stone-arm",
+    "title": "Stone ambient occlusion, roughness and metal channels",
+    "provider": "Poly Haven",
+    "source": "https://polyhaven.com/a/sandstone_blocks_08",
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_arm_2k.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "textures/stone-arm.jpg",
+    "sha256": "f5a4d91d5676d6f0f09ed1cf38f28c232749b92abd4e35d417fc4789451e40bb",
+    "bytes": 310135
+  },
+  {
+    "id": "stone-height",
+    "title": "Stone displacement height for parallax relief",
+    "provider": "Poly Haven",
+    "source": "https://polyhaven.com/a/sandstone_blocks_08",
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_08/sandstone_blocks_08_disp_2k.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "file": "textures/stone-height.jpg",
+    "sha256": "44d2e9297b3f19ca314360e55a2cfd6cde2a963a2cd67920dc1c49c6d24ef4d1",
+    "bytes": 332686
   },
   {
     "id": "marble",

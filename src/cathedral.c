@@ -12,7 +12,7 @@
 #include <string.h>
 #define PI 3.141592653589793f
 #define API EMSCRIPTEN_KEEPALIVE
-#define MAXV 9000000
+#define MAXV 12000000
 static float minf(float a, float b) { return a < b ? a : b; }
 static float maxf(float a, float b) { return a > b ? a : b; }
 static float clampf(float a, float b, float c) { return minf(c, maxf(b, a)); }
@@ -111,32 +111,12 @@ static void tube(V a, V b, float r, int sides) {
     vertex(add(b, p), np, 0, 1);
   }
 }
+#include "stonework.h"
 static void pillar(float x, float z, float h, float r) {
-  col(.68, .64, .53, r > .35f ? 8 : 0);
-  tube((V){x, .3, z}, (V){x, h, z}, r, 16);
-  box(x, 0, z, r * 2.7, .35, r * 2.7);
-  box(x, h - .3, z, r * 2.55, .5, r * 2.55);
-  for (int i = 0; i < 6; i++) {
-    float a = i * PI / 3;
-    tube((V){x + cosf(a) * r, .4, z + sinf(a) * r},
-         (V){x + cosf(a) * r, h + .2, z + sinf(a) * r}, r * .18, 6);
-  }
+  stonePier(x, z, h, r);
 }
-// Pointed arches, with a masonry spandrel up to the next course.
 static void arch(V a, V b, float rise, float r, int fill, float top) {
-  for (int i = 0; i < 28; i++) {
-    float t = i / 28.f, t2 = (i + 1) / 28.f;
-    V p = add(a, scale(sub(b, a), t)), q = add(a, scale(sub(b, a), t2));
-    p.y += rise * powf(maxf(0.f, sinf(PI * t)), .75);
-    q.y += rise * powf(maxf(0.f, sinf(PI * t2)), .75);
-    tube(p, q, r, 6);
-    if (fill) {
-      V p2 = p, q2 = q;
-      p2.y = top;
-      q2.y = top;
-      quad(p, q, q2, p2, 0, 0, 1, 1);
-    }
-  }
+  stoneArch(a, b, rise, r, fill, top);
 }
 static void roseTracery(V center, int axis, float radius);
 static void rose(V center, int axis, float radius) {
@@ -165,13 +145,23 @@ static void lancet(float x, float y, float z, float w, float h, int axis) {
   quad(add(c, scale(u, -w / 2)), add(c, scale(u, w / 2)),
        add(add(c, scale(u, w / 2)), (V){0, h, 0}),
        add(add(c, scale(u, -w / 2)), (V){0, h, 0}), -1, 0, 1, 1);
-  col(.65, .57, .45, 0);
-  tube(add(c, scale(u, -w / 2)),
-       add(add(c, scale(u, -w / 2)), (V){0, h * .78f, 0}), .12, 6);
-  tube(add(c, scale(u, w / 2)),
-       add(add(c, scale(u, w / 2)), (V){0, h * .78f, 0}), .12, 6);
-  arch(add(add(c, scale(u, -w / 2)), (V){0, h * .78f, 0}),
-       add(add(c, scale(u, w / 2)), (V){0, h * .78f, 0}), h * .22, .13, 0, 0);
+  // Splayed jambs and nested archivolts give each window a carved reveal.
+  V facing = axis ? (V){1, 0, 0} : (V){0, 0, 1};
+  for (int j = 0; j < 3; j++) {
+    float inset = j * .075f, spread = j * .12f;
+    V cc = add(c, scale(facing, inset));
+    col(.68 + j * .02f, .65 + j * .02f, .58 + j * .02f, 13);
+    for (int side = -1; side <= 1; side += 2)
+      tube(add(cc, scale(u, side * (w / 2 + spread))),
+           add(add(cc, scale(u, side * (w / 2 + spread))), (V){0, h * .78f, 0}),
+           .095f, 16);
+    arch(add(add(cc, scale(u, -w / 2 - spread)), (V){0, h * .78f, 0}),
+         add(add(cc, scale(u, w / 2 + spread)), (V){0, h * .78f, 0}),
+         h * .22f + spread, .095f, 0, 0);
+    V left = add(cc, scale(u, -w / 2 - spread)),
+      right = add(cc, scale(u, w / 2 + spread));
+    tube(left, right, .10f, 16);
+  }
   tube(c, add(c, (V){0, h * .86f, 0}), .065, 6);
 }
 static void candle(float x, float y, float z, float h) {
@@ -197,14 +187,16 @@ static void scene(void) {
     casts = 0;
     box(side * 18.3, 0, 26, .6, 28, 53);
     box(side * 18.3, 0, 83, .6, 28, 32);
-    box(side * 6.7, 16.0, 26, .42, 17, 53);
-    box(side * 6.7, 16.0, 83, .42, 17, 32);
+    box(side * 6.7, 16.0, 26, .42, 18, 53);
+    box(side * 6.7, 16.0, 83, .42, 18, 32);
     casts = 1;
     for (int i = 0; i <= 12; i++) {
       float z = 2 + i * 7.2f;
       pillar(side * 6.5, z, 11, .65);
       pillar(side * 12.4, z, 9.4, .43);
-      tube((V){side * 6.3, 11, z}, (V){side * 6.3, 27, z}, .18, 8);
+      for (int k = -1; k <= 1; k++)
+        stoneShaft(side * (6.24f + abs(k) * .08f), z + k * .23f, 11.3f, 26.1f,
+                   k == 0 ? .17f : .10f, 20);
       if (i < 12 && i != 7 && i != 8) {
         col(.58, .52, .43, 0);
         arch((V){side * 6.5, 11, z}, (V){side * 6.5, 11, z + 7.2f}, 5, .25, 1,
@@ -215,22 +207,12 @@ static void scene(void) {
           float zz = z + .3f + j * 3.5f;
           arch((V){side * 6.35f, 17, zz}, (V){side * 6.35f, 17, zz + 3.1f}, 2.3,
                .12, 0, 0);
-          pillar(side * 6.25, zz, 19, .12);
+          stoneShaft(side * 6.25f, zz, 17, 19.25f, .12f, 20);
         }
         lancet(side * 6.10f, 22, z + 3.6f, 4.0, 8, 1);
         lancet(side * 17.65f, 10, z + 3.6f, 3.4, 10, 1);
-        casts = 0;
-        // Aisle barrel vault and horizontal cornices.
-        col(.40, .36, .31, 0);
-        for (int k = 0; k < 10; k++) {
-          float a = k * PI / 10, b = (k + 1) * PI / 10;
-          quad((V){side * (12.4f + 5.5f * cosf(a)), 9 + 4 * sinf(a), z},
-               (V){side * (12.4f + 5.5f * cosf(b)), 9 + 4 * sinf(b), z},
-               (V){side * (12.4f + 5.5f * cosf(b)), 9 + 4 * sinf(b), z + 7.2f},
-               (V){side * (12.4f + 5.5f * cosf(a)), 9 + 4 * sinf(a), z + 7.2f},
-               0, 0, 1, 1);
-        }
-        casts = 1;
+        groinVault(side * 9.45f, z + 3.6f, 2.95f, 3.6f, 9.4f, 3.5f);
+        groinVault(side * 15.1f, z + 3.6f, 2.7f, 3.6f, 9.4f, 3.5f);
       }
     }
     col(.57, .49, .39, 0);
@@ -240,24 +222,13 @@ static void scene(void) {
   // Ribbed central vault, with transverse and diagonal ribs.
   for (int bay = 0; bay < 13; bay++) {
     float z = 2 + bay * 7.2f;
-    casts = 0;
-    col(.33, .30, .265, 0);
-    for (int i = 0; i < 24; i++) {
-      float t = i / 24.f, t2 = (i + 1) / 24.f;
-      float x = -6.5f + 13 * t, x2 = -6.5f + 13 * t2;
-      float y = 26 + 7 * powf(maxf(0.f, sinf(t * PI)), .7f),
-            y2 = 26 + 7 * powf(maxf(0.f, sinf(t2 * PI)), .7f);
-      quad((V){x, y, z}, (V){x2, y2, z}, (V){x2, y2, z + 7.2f},
-           (V){x, y, z + 7.2f}, 0, 0, 1, 1);
-    }
-    casts = 1;
-    col(.57, .50, .40, 0);
-    arch((V){-6.5, 26, z}, (V){6.5, 26, z}, 7, .15, 0, 0);
-    arch((V){-6.5, 26, z}, (V){6.5, 26, z + 7.2f}, 7, .12, 0, 0);
-    arch((V){6.5, 26, z}, (V){-6.5, 26, z + 7.2f}, 7, .12, 0, 0);
+    groinVault(0, z + 3.6f, 6.5f, 3.6f, 26, 7);
+    col(.67, .64, .57, 13);
+    arch((V){-6.5, 26, z}, (V){6.5, 26, z}, 7, .20f, 0, 0);
     col(.65, .45, .13, 2);
     box(0, 32.65, z + 3.6, .65, .3, .65);
   }
+  groinVault(0, 60, 6.5f, 7, 26, 7);
   // West end with monumental rose and organ gallery.
   col(.39, .35, .29, 0);
   casts = 0;
@@ -281,21 +252,15 @@ static void scene(void) {
     casts = 1;
     rose((V){s * 23.0f, 22, 60}, 1, 6.55);
   }
+  // Ribbed transept arms connect the crossing to the rose-window walls.
+  groinVault(-15, 60, 8.5f, 7, 26, 7);
+  groinVault(15, 60, 8.5f, 7, 26, 7);
+  // A continuous stone backing closes the attic above the intersecting vault
+  // shells, including the junctions between aisle, nave and transept roofs.
   casts = 0;
-  // The transept barrel vault closes the arms above their rose windows.
-  col(.34, .30, .255, 0);
-  for (int k = 0; k < 28; k++) {
-    float t = k / 28.f, t2 = (k + 1) / 28.f;
-    float z = 53 + 14 * t, z2 = 53 + 14 * t2;
-    float y = 26 + 7 * powf(maxf(0.f, sinf(PI * t)), .7f),
-          y2 = 26 + 7 * powf(maxf(0.f, sinf(PI * t2)), .7f);
-    quad((V){-23.5f, y, z}, (V){23.5f, y, z}, (V){23.5f, y2, z2},
-         (V){-23.5f, y2, z2}, 0, 0, 1, 1);
-  }
+  col(.43, .41, .37, 0);
+  box(0, 33.25f, 49, 48, .45f, 104);
   casts = 1;
-  col(.56, .49, .39, 0);
-  for (int s = -1; s <= 1; s += 2)
-    arch((V){s * 18.f, 26, 53}, (V){s * 18.f, 26, 67}, 7, .18, 0, 0);
   // Polygonal chevet and radiating chapel windows.
   for (int i = 0; i < 12; i++) {
     float a = i * PI / 12, b = (i + 1) * PI / 12;
@@ -394,6 +359,7 @@ static void scene(void) {
   tube((V){0, .72, 85.7}, (V){0, 2.05, 85.7}, .3, 12);
   col(.48, .31, .19, 0);
   tube((V){0, 2.05, 85.7}, (V){0, 2.4, 85.7}, .14, 10);
+  ashlarWalls();
   richArchitecture();
   opaqueCount = count;
   dustMotes();
@@ -411,7 +377,7 @@ static void scene(void) {
 #include "shaders.h"
 static GLuint prog, post, shadowProg, blurProg, vbo, ibo, screenbuf, fbo, tex,
     depthbuf;
-static GLuint materialTex[5], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
+static GLuint materialTex[7], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
 static GLuint msaaFbo, msaaColor, msaaDepth, volumeProg, volumeBlurProg,
     volumeFbo[2], volumeTex[2];
 static int samples;
@@ -761,14 +727,14 @@ static void frame(void) {
   glUniform3fv(glGetUniformLocation(prog, "uVest"), 1, vest);
   glUniform1f(glGetUniformLocation(prog, "uTime"), elapsed);
   glUniform1f(glGetUniformLocation(prog, "uSun"), sun);
-  const char *samplers[] = {"uStone", "uNormal", "uMarble", "uWood",
-                            "uPainting"};
-  for (int i = 0; i < 5; i++) {
+  const char *samplers[] = {"uStone",    "uNormal",   "uMarble", "uWood",
+                            "uPainting", "uStoneARM", "uHeight"};
+  for (int i = 0; i < 7; i++) {
     bindTextureUnit(i, materialTex[i]);
     glUniform1i(glGetUniformLocation(prog, samplers[i]), i);
   }
-  bindTextureUnit(5, shadowTex);
-  glUniform1i(glGetUniformLocation(prog, "uShadow"), 5);
+  bindTextureUnit(7, shadowTex);
+  glUniform1i(glGetUniformLocation(prog, "uShadow"), 7);
   bindMesh();
   glDrawElements(GL_TRIANGLES, opaqueCount, GL_UNSIGNED_INT, 0);
   glEnable(GL_BLEND);
