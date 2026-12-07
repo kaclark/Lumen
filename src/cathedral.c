@@ -123,6 +123,8 @@ static void candle(float x, float y, float z, float h) {
 #include "ornament.h"
 
 #include "chapel.h"
+
+#include "mesh.h"
 static void scene(void) { chapelScene(); }
 #include "shaders.h"
 static GLuint prog, post, shadowProg, blurProg, vbo, ibo, screenbuf, fbo, tex,
@@ -131,7 +133,7 @@ static GLuint environmentTex;
 static GLuint materialTex[6], shadowFbo, shadowTex, glowFbo[2], glowTex[2];
 static GLuint msaaFbo, msaaColor, msaaDepth, volumeProg, volumeBlurProg,
     volumeFbo[2], volumeTex[2];
-static int samples, illustrated;
+static int samples, illustrated, compactVertexCount;
 static unsigned renderedFrames;
 static float lightVP[16];
 static int hdr;
@@ -363,9 +365,9 @@ API float cathedral_stat(int id) {
   case 7:
     return samples;
   case 8:
-    return count / 6 * 4;
+    return compactVertexCount;
   case 9:
-    return (count / 6 * 4) * sizeof(Vertex) + count * sizeof(GLuint);
+    return compactVertexCount * sizeof(Vertex) + count * sizeof(GLuint);
   case 10:
     return renderedFrames;
   default:
@@ -388,6 +390,10 @@ API void cathedral_view(int spot) {
 static int collision(float x, float z) {
   if (fabsf(x) > 4.12f || z < .55f || z > 17.5f)
     return 1;
+  if (fabsf(x) > 3.78f)
+    for (int j = 0; j < 3; j++)
+      if (fabsf(z - (3.35f + j * 5.1f)) < 1.65f)
+        return 1;
   if (fabsf(x) < 2.2f && z > 14.0f && z < 15.8f)
     return 1;
   if (fabsf(x) > 3.10f && z > 15.6f)
@@ -396,7 +402,7 @@ static int collision(float x, float z) {
     return 1;
   if (fabsf(x) > 0.86f && fabsf(x) < 3.79f)
     for (int j = 0; j < 4; j++)
-      if (fabsf(z - (4 + j * 1.9f)) < .48f)
+      if (z > 4 + j * 1.9f - .48f && z < 4 + j * 1.9f + .82f)
         return 1;
   return 0;
 }

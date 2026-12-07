@@ -89,7 +89,10 @@ static V leafPoint(V base, V axis, V side, V out, float size, float t, float w,
 }
 static void leaf3(V base, V direction, V side, float size) {
   V axis = norm(direction), u = norm(side), out = norm(cross(axis, u));
-  int rows = size > .45f ? 10 : 6, columns = 4;
+  int rows = size > .45f    ? 10
+             : size <= .33f ? 4
+                            : 6,
+      columns = size <= .33f ? 3 : 4;
   for (int back = 0; back < 2; back++)
     for (int j = 0; j < rows; j++)
       for (int i = 0; i < columns; i++) {

@@ -30,7 +30,11 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 The scene is an **original 10 × 18 × 11.5 metre Baroque chapel**, rebuilt from photographic study of [Würzburg’s Hofkirche](https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm) and [Munich’s Asamkirche](https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG). Paired rose marble columns, deep charcoal/white/gold cornices, scalloped balustraded galleries, recessed side altars, sculpted acanthus panels, floral swags and cartouches replace the former plain room. A large painted vault and altar lunette complete the composition. The photographs guide the materials and architectural vocabulary; this is not a measured replica.
 
-The chapel contains **205,930 triangles**. Indexed geometry occupies **23.89 MB** of GPU buffers. Fine ornamental detail uses one shared RGBA atlas over shallow sculpted meshes, rather than thousands of individual decorative objects. Depth is artistically estimated from the atlas, not a scan. The mesh includes bevelled mouldings and subdivided floor/vault surfaces for contact shading. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, surface winding and quad indexing.
+The chapel contains **223,134 triangles**. Exact attribute-based vertex sharing reduces the uploaded mesh to **13.64 MB**, preserving geometry, normals, material assignments and baked contact shading. Only unused UV coordinates are discarded for known world-mapped materials; painting, glass and relief UVs are preserved. The native regression reconstructs every indexed vertex against the original attributes.
+
+Pews face the altar: seat backs sit on the entrance side and kneelers on the altar side. Side altars occupy genuine 64 cm deep half-cylinder niches with sculpted scallop-shell half-domes and swept ogee arch surrounds. Twenty-flute column shafts, acanthus capitals, upper pilasters, warm marble dado panels and projecting altar shelves deepen the walls. Recessed green-grey ceiling coffers, ivory-and-gold mouldings, floral bosses, gilded arabesques and a broad oval cornice surround the central fresco. The rear has a cased three-tower organ above a supported balustraded gallery, arched double doors and a painted tympanum.
+
+Small railing blocks and distant relief meshes use less geometry to fund these architectural forms. The native mesh test enforces a 250,000 triangle ceiling, room bounds, finite geometry, surface winding, pew orientation, original quad indexing and lossless sharing of all used vertex attributes. The ray-traced contact bake and room probe are rebuilt from the same architecture.
 Rendering costs are bounded as well as geometry:
 
 - **Beautiful** preserves native CSS resolution and accounts for Retina displays up to 1.5×, capped at **1920 × 1200**, with up to 2× MSAA. **Radiant** uses up to 2× display density, capped at **2560 × 1600**, and adds floor screen-space reflections. **Gentle** uses 70% CSS resolution and no MSAA. The settings show the actual pixel dimensions.
@@ -120,6 +124,7 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 - `src/cathedral.c`: C geometry, camera, collision, and Lua-driven liturgy.
 - `src/chapel.h`: compact chapel shell, ceiling, altar, reredos, windows, pews and chandelier.
 - `src/ornament.h`: shared smooth surfaces, solid foliage, scrollwork and gilded frames.
+- `src/mesh.h`: exact vertex sharing with material-aware UV preservation.
 - `src/renderer.h`: WebGL2 materials, indexed mesh upload, shadow map, HDR, MSAA, and bloom.
 - `src/shaders/`: readable GLSL for physical materials, shadows, volume integration, reflections, and postprocessing.
 - `scripts/embed-shaders.py`: embeds GLSL into the C build without runtime shader downloads.

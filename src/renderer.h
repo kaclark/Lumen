@@ -176,14 +176,13 @@ static void bloomPass(void) {
   }
 }
 
-// Each procedural quad originally emits six vertices. Compact it to four and
-// preserve winding with indices: less GPU memory without losing detail.
+// Deduplicate the real vertex attributes while retaining original index order.
 static void uploadMesh(void){
  if(count%6)fail("Incomplete procedural quad");
- GLuint *indices=malloc((size_t)count*sizeof(GLuint));if(!indices)fail("Cannot allocate mesh indices");
- int compact=0;
- for(int i=0;i<count;i+=6){Vertex a=verts[i],b=verts[i+1],c=verts[i+2],d=verts[i+5];verts[compact]=a;verts[compact+1]=b;verts[compact+2]=c;verts[compact+3]=d;GLuint pattern[]={0,1,2,0,2,3};for(int j=0;j<6;j++)indices[i+j]=compact+pattern[j];compact+=4;}
- glBindBuffer(GL_ARRAY_BUFFER,vbo);glBufferData(GL_ARRAY_BUFFER,(size_t)compact*sizeof(Vertex),verts,GL_STATIC_DRAW);glGenBuffers(1,&ibo);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ibo);glBufferData(GL_ELEMENT_ARRAY_BUFFER,(size_t)count*sizeof(GLuint),indices,GL_STATIC_DRAW);free(indices);
+ unsigned *indices=compactMesh(verts,count,&compactVertexCount);
+ if(!indices)fail("Cannot compact scene mesh");
+ glBindBuffer(GL_ARRAY_BUFFER,vbo);glBufferData(GL_ARRAY_BUFFER,(size_t)compactVertexCount*sizeof(Vertex),verts,GL_STATIC_DRAW);
+ glGenBuffers(1,&ibo);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,ibo);glBufferData(GL_ELEMENT_ARRAY_BUFFER,(size_t)count*sizeof(unsigned),indices,GL_STATIC_DRAW);free(indices);
 }
 
 static void volumePass(void){

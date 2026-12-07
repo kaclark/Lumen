@@ -32,7 +32,7 @@ vec3 roomReflection(vec3 P,vec3 R,float rough){
  vec3 corrected=P+R*max(distance,0.)-vec3(0,3.8,9);
  return textureLod(uEnvironment,corrected,rough*6.).rgb;
 }
-vec3 candlePos(int i){if(i==0)return vec3(0,2.4,15.0);if(i==1)return vec3(0,6.8,8.9);if(i==2)return vec3(-4.25,2.65,8.45);return vec3(4.25,2.65,13.55);}
+vec3 candlePos(int i){if(i==0)return vec3(0,2.4,15.0);if(i==1)return vec3(0,6.8,8.9);if(i==2)return vec3(-4.09,1.85,8.45);return vec3(4.09,1.85,13.55);}
 void main(){
  float dist=length(p-uEye);vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uEye-p);vec3 base=c;float rough=.72,metal=0.;vec3 emit=vec3(0.);
  if(m==5){float edge=pow(max(0.,sin(uv.x*PI)),2.);frag=vec4(vec3(.45,.35,.19)*uSun,edge*.012);return;}
@@ -67,7 +67,8 @@ void main(){
   if(m==2){base=vec3(.72,.42,.115)*(.86+.14*noise3(p*24.));metal=.94;rough=.38;}
   if(m==24){base=vec3(.16,.018,.024)*(.82+.18*sin(p.x*28.));rough=.98;}
   if(m==6){base=uVest*(.82+.18*sin(p.y*48.+p.x*16.));rough=.95;}
-  if(m==8){vec3 marble=pow(texture(uMarble,q*.7).rgb,vec3(2.2));base=marble*c*1.1;rough=.27;}
+  if(m==8){vec3 marble=pow(marbleTriplanar(p*.17,N),vec3(2.2));base=marble*c*1.1;rough=.32;}
+  if(m==27){vec3 stone=marbleTriplanar(p*.18,N);base=c*(.82+.18*dot(stone,vec3(.333)));rough=.56;}
   if(m==9||(m==0&&c.r>c.g*1.55&&c.r<.35)){base=pow(texture(uWood,q*.55).rgb,vec3(2.2))*.40;rough=.40;}
   if(m==18){if(length((uv-.5)*2.)>1.)discard;base=pow(texture(uFresco,uv).rgb,vec3(2.2));rough=.92;}
   if(m==10){base=pow(texture(uPainting,uv).rgb,vec3(2.2));rough=.85;}

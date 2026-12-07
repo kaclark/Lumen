@@ -13,7 +13,7 @@ source = (ROOT / "src/cathedral.c").read_text()
 geometry = source[source.index("#define PI") : source.index('#include "shaders.h"')]
 baker = (ROOT / "scripts/occlusion.c").read_text()
 fingerprint = hashlib.sha256((geometry + baker).encode())
-for name in ("chapel.h", "ornament.h", "relief-data.h"):
+for name in ("chapel.h", "ornament.h", "relief-data.h", "mesh.h"):
     fingerprint.update((ROOT / "src" / name).read_bytes())
 digest = fingerprint.hexdigest()
 destination = ROOT / "gameplay/chapel-occlusion.bin"

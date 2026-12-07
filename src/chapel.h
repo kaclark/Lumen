@@ -59,13 +59,17 @@ static void relief(V c, V u, V v, float w, float h, int cell) {
     n = scale(n, -1);
   float depth = fminf(.055f, h * .04f), x = (cell % 2) * .5f,
         y = (cell / 2) * .5f;
-  for (int j = 0; j < 24; j++)
-    for (int i = 0; i < 24; i++) {
-      if (!reliefCoverage[cell][23 - j][i])
+  int step = ((w < 1.6f && h < 1.6f) || (w < 1.1f && h < 2.0f)) ? 2 : 1;
+  for (int j = 0; j < 24; j += step)
+    for (int i = 0; i < 24; i += step) {
+      if (!reliefCoverage[cell][23 - j][i] &&
+          (step == 1 || (!reliefCoverage[cell][22 - j][i] &&
+                         !reliefCoverage[cell][23 - j][i + 1] &&
+                         !reliefCoverage[cell][22 - j][i + 1])))
         continue;
       V points[4], normals[4];
       float tx[4], ty[4];
-      int is[] = {i, i + 1, i + 1, i}, js[] = {j, j, j + 1, j + 1};
+      int is[] = {i, i + step, i + step, i}, js[] = {j, j, j + step, j + step};
       for (int k = 0; k < 4; k++) {
         int a = is[k], b = js[k];
         float height = reliefDepth(cell, a, b, depth);
@@ -111,6 +115,85 @@ static void roundedFrame(V c, V u, float w, float h, float r) {
     prev = q;
   }
 }
+// Swept ogee/torus sections give arches their depth and several highlight
+// edges.
+static void archSurround(V c, V u, V n, float width, float height) {
+  float r = width * .5f, spring = height - r;
+  const float offsets[] = {0, .035f, .065f, .095f, .14f, .18f, .22f, .25f};
+  const float depth[] = {0, .045f, .085f, .065f, .13f, .15f, .10f, .025f};
+  for (int j = 0; j < 7; j++) {
+    chapelStucco();
+    if (j == 1 || j == 4)
+      chapelGold();
+    if (j == 6)
+      col(.65, .56, .43, 8);
+    for (int i = 0; i < 32; i++) {
+      float a = i * PI / 32, b = (i + 1) * PI / 32;
+      V points[4];
+      float angles[] = {a, b, b, a};
+      int rows[] = {j, j, j + 1, j + 1};
+      for (int k = 0; k < 4; k++) {
+        int row = rows[k];
+        float angle = angles[k];
+        points[k] = add(
+            c, add(add(scale(u, cosf(angle) * (r + offsets[row])),
+                       (V){0, spring + sinf(angle) * (r + offsets[row]), 0}),
+                   scale(n, depth[row])));
+      }
+      V normals[4],
+          face = cross(sub(points[1], points[0]), sub(points[2], points[0]));
+      for (int k = 0; k < 4; k++) {
+        float angle = angles[k], dr = offsets[j + 1] - offsets[j],
+              dd = depth[j + 1] - depth[j];
+        V tangent = add(scale(u, -sinf(angle)), (V){0, cosf(angle), 0});
+        V profile =
+            add(add(scale(u, cosf(angle) * dr), (V){0, sinf(angle) * dr, 0}),
+                scale(n, dd));
+        normals[k] = norm(cross(tangent, profile));
+        if (dot(normals[k], face) < 0)
+          normals[k] = scale(normals[k], -1);
+      }
+      smoothQuad(points[0], points[1], points[2], points[3], normals[0],
+                 normals[1], normals[2], normals[3]);
+    }
+    for (int side = -1; side <= 1; side += 2) {
+      V a = add(c, add(scale(u, side * (r + offsets[j])), scale(n, depth[j]))),
+        b = add(c, add(scale(u, side * (r + offsets[j + 1])),
+                       scale(n, depth[j + 1])));
+      quad(a, add(a, (V){0, spring, 0}), add(b, (V){0, spring, 0}), b, 0, 0, 1,
+           1);
+    }
+  }
+}
+static float shaftRadius(float angle, float t, float r) {
+  float entasis = 1.015f - .18f * t + .04f * sinf(t * PI);
+  float flute = powf(.5f + .5f * cosf(angle * 20), 1.35f) *
+                powf(maxf(0, sinf(t * PI)), .45f);
+  return r * entasis - r * .085f * flute;
+}
+static void flutedShaft(float x, float y, float z, float h, float r) {
+  for (int j = 0; j < 6; j++)
+    for (int i = 0; i < 80; i++) {
+      V points[4], normals[4];
+      float as[] = {i * 2 * PI / 80, (i + 1) * 2 * PI / 80,
+                    (i + 1) * 2 * PI / 80, i * 2 * PI / 80},
+            ts[] = {j / 6.f, j / 6.f, (j + 1) / 6.f, (j + 1) / 6.f};
+      for (int k = 0; k < 4; k++) {
+        float a = as[k], t = ts[k], radius = shaftRadius(a, t, r),
+              da = (shaftRadius(a + .001f, t, r) -
+                    shaftRadius(a - .001f, t, r)) /
+                   .002f;
+        float lo = maxf(0, t - .001f), hi = minf(1, t + .001f),
+              slope = (shaftRadius(a, hi, r) - shaftRadius(a, lo, r)) /
+                      ((hi - lo) * h);
+        points[k] = (V){x + cosf(a) * radius, y + t * h, z + sinf(a) * radius};
+        normals[k] = norm((V){cosf(a) + sinf(a) * da / radius, -slope,
+                              sinf(a) - cosf(a) * da / radius});
+      }
+      smoothQuad(points[0], points[1], points[2], points[3], normals[0],
+                 normals[1], normals[2], normals[3]);
+    }
+}
 static void marbleColumn(float x, float z, float y, float h, float r) {
   col(.9, .9, .9, 20);
   dressedBox(x, y, z, r * 3, .22f, r * 3);
@@ -122,9 +205,7 @@ static void marbleColumn(float x, float z, float y, float h, float r) {
                      {.25f, r}};
   lathe(x, y + .22f, z, base, 5, 24);
   col(.8, .6, .5, 21);
-  float shaft[][2] = {
-      {0, r}, {h * .12f, r * 1.04f}, {h * .65f, r * .96f}, {h, r * .83f}};
-  lathe(x, y + .47f, z, shaft, 4, 32);
+  flutedShaft(x, y + .47f, z, h, r);
   chapelGold();
   float cap[][2] = {{0, r * .85f},
                     {.08f, r},
@@ -138,6 +219,13 @@ static void marbleColumn(float x, float z, float y, float h, float r) {
   }
 
   dressedBox(x, y + h + .90f, z, r * 3.2f, .12f, r * 3.2f);
+  for (int i = 0; i < 8; i++) {
+    float a = i * PI / 4;
+    V outward = {cosf(a), 0, sinf(a)}, tangent = {-sinf(a), 0, cosf(a)};
+    chapelGold();
+    leaf3((V){x + outward.x * r * .82f, y + h + .45f, z + outward.z * r * .82f},
+          (V){outward.x * .45f, 1, outward.z * .45f}, tangent, .32f);
+  }
   // Orthographic relief supplements the capital's genuine curved silhouette.
   relief((V){x, y + h + .68f, z - r * 1.1f}, (V){1, 0, 0}, (V){0, 1, 0},
          r * 3.1f, .61f, 3);
@@ -181,28 +269,81 @@ static void chapelWindow(int s, float z) {
     tube((V){s * 4.71f, 6.2f + j * .43f, z - .64f},
          (V){s * 4.71f, 6.2f + j * .43f, z + .64f}, .012f, 6);
 }
+static V conchPoint(int side, float z, float a, float phi) {
+  V p = {side * (4.22f + .64f * cosf(a) * cosf(phi)), 3.78f + .97f * sinf(phi),
+         z + .97f * sinf(a) * cosf(phi)};
+  V n = norm((V){-side * cosf(a) * cosf(phi) / .64f, -sinf(phi) / .97f,
+                 -sinf(a) * cosf(phi) / .97f});
+  float fold = .032f * cosf(a * 16) * powf(sinf(phi * 2), 2);
+  return add(p, scale(n, fold));
+}
+static void scallopedConch(int side, float z) {
+  for (int i = 0; i < 64; i++)
+    for (int j = 0; j < 12; j++) {
+      V p[4], n[4];
+      float as[] = {-PI / 2 + i * PI / 64, -PI / 2 + (i + 1) * PI / 64,
+                    -PI / 2 + (i + 1) * PI / 64, -PI / 2 + i * PI / 64},
+            ps[] = {j * PI / 24, j * PI / 24, (j + 1) * PI / 24,
+                    (j + 1) * PI / 24};
+      for (int k = 0; k < 4; k++) {
+        float a = as[k], phi = ps[k];
+        p[k] = conchPoint(side, z, a, phi);
+        V da = sub(conchPoint(side, z, a + .001f, phi),
+                   conchPoint(side, z, a - .001f, phi)),
+          dp = sub(conchPoint(side, z, a, phi + .001f),
+                   conchPoint(side, z, a, phi - .001f));
+        V inward = norm((V){-side * cosf(a) * cosf(phi) / .64f,
+                            -sinf(phi) / .97f, -sinf(a) * cosf(phi) / .97f});
+        V normal = cross(da, dp);
+        if (dot(normal, normal) < 1e-13f)
+          n[k] = inward;
+        else {
+          n[k] = norm(normal);
+          if (dot(n[k], inward) < 0)
+            n[k] = scale(n[k], -1);
+        }
+      }
+      smoothQuad(p[0], p[1], p[2], p[3], n[0], n[1], n[2], n[3]);
+    }
+}
 static void chapelBay(int s, float z) {
-  V u = {0, 0, 1}, v = {0, 1, 0};
-  // Deep dark architectural niche, white marble lining, projecting altar shelf.
-  col(.8, .8, .8, 20);
-  dressedBox(s * 4.83f, .20f, z, .20f, 4.65f, 3.52f);
-  col(.88, .87, .84, 8);
-  dressedBox(s * 4.69f, .44f, z, .12f, 4.13f, 3.14f);
-  col(.8, .8, .8, 20);
-  dressedBox(s * 4.59f, 1.50f, z, .13f, 2.65f, 1.83f);
+  V u = {0, 0, 1}, v = {0, 1, 0}, out = {-s, 0, 0};
+  // The conch is an actual half-cylinder and half-dome, 64 cm behind its rim.
+  col(.46, .41, .32, 27);
+  for (int i = 0; i < 24; i++) {
+    float a = -PI / 2 + i * PI / 24, b = -PI / 2 + (i + 1) * PI / 24;
+    for (int j = 0; j < 5; j++) {
+      float y = 1.48f + j * .46f, y2 = y + .46f;
+      V pa = {s * (4.22f + .64f * cosf(a)), y, z + .97f * sinf(a)},
+        pb = {s * (4.22f + .64f * cosf(b)), y, z + .97f * sinf(b)};
+      V na = norm((V){-s * cosf(a) / .64f, 0, -sinf(a) / .97f}),
+        nb = norm((V){-s * cosf(b) / .64f, 0, -sinf(b) / .97f});
+      smoothQuad(pa, pb, add(pb, (V){0, y2 - y, 0}), add(pa, (V){0, y2 - y, 0}),
+                 na, nb, nb, na);
+    }
+  }
+  scallopedConch(s, z);
+  casts = 1;
+  archSurround((V){s * 4.22f, 1.46f, z}, u, out, 1.94f, 3.29f);
+  // Raised marble dado, gilded inset fields, and projecting side-altar mensa.
+  col(.7, .7, .7, 20);
+  dressedBox(s * 4.43f, .12f, z, .81f, .8f, 3.52f);
+  col(.67, .44, .30, 21);
+  dressedBox(s * 4.00f, .28f, z, .08f, .48f, 2.97f);
+  relief((V){s * 3.94f, .55f, z}, u, v, 2.5f, .7f, 2);
+  col(.70, .61, .46, 8);
+  dressedBox(s * 4.39f, 1.04f, z, .95f, .20f, 2.68f);
   chapelGold();
-  roundedFrame((V){s * 4.48f, 1.48f, z}, u, 1.93f, 2.75f, .062f);
-  relief((V){s * 4.50f, 2.76f, z}, u, v, 1.67f, 2.22f, 0);
-  for (int t = -1; t <= 1; t += 2)
-    relief((V){s * 4.60f, 2.85f, z + t * 1.34f}, u, v, .62f, 3.1f, 0);
-  col(.8, .8, .8, 20);
-  dressedBox(s * 4.44f, .92f, z, .70f, .25f, 2.78f);
-  chapelStucco();
-  dressedBox(s * 4.40f, 1.17f, z, .81f, .12f, 2.88f);
-  relief((V){s * 4.02f, .59f, z}, u, v, 2.5f, .68f, 2);
-  relief((V){s * 4.37f, 4.63f, z}, u, v, 3.3f, .8f, 2);
+  dressedBox(s * 4.35f, 1.22f, z, 1.03f, .055f, 2.77f);
+  relief((V){s * 4.80f, 2.72f, z}, u, v, 1.45f, 2.25f, 0);
+  for (int t = -1; t <= 1; t += 2) {
+    col(.32, .28, .22, 8);
+    dressedBox(s * 4.53f, 1.5f, z + t * 1.46f, .53f, 3.08f, .38f);
+    relief((V){s * 4.23f, 3.0f, z + t * 1.46f}, u, v, .57f, 2.82f, 0);
+  }
+  relief((V){s * 4.12f, 4.83f, z}, u, v, 3.1f, .83f, 2);
   chapelGold();
-  candle(s * 4.20f, 1.29f, z, .45f);
+  candle(s * 4.09f, 1.28f, z, .43f);
   chapelWindow(s, z);
 }
 static void gallery(int s) {
@@ -216,8 +357,8 @@ static void gallery(int s) {
                         {.29f, .07f}, {.40f, .035f}, {.55f, .065f}};
     lathe(x, 5.48f, z, shape, 6, 10);
     col(.9, .9, .9, 20);
-    dressedBox(x, 6.03f, z, .21f, .12f, .35f);
-    dressedBox(x, 5.33f, z, .34f, .15f, .35f);
+    box(x, 6.03f, z, .21f, .12f, .35f);
+    box(x, 5.33f, z, .34f, .15f, .35f);
   }
   for (int j = 0; j < 3; j++)
     relief((V){s * 4.08f, 5.05f, 3.35f + j * 5.1f}, (V){0, 0, 1}, (V){0, 1, 0},
@@ -227,20 +368,93 @@ static V ceilingPoint(float angle, float z, float inset) {
   return (V){(4.9f - inset) * cosf(angle), 8.4f + (3.1f - inset) * sinf(angle),
              z};
 }
-static void ceilingRib(float z, float thickness) {
-  V prev = ceilingPoint(0, z, .025f);
-  for (int i = 1; i <= 48; i++) {
-    V p = ceilingPoint(i * PI / 48, z, .025f);
-    float inOval =
-        p.x * p.x / (3.08f * 3.08f) + (z - 9) * (z - 9) / (5.24f * 5.24f);
-    if (inOval > 1.0f)
-      tube(prev, p, thickness, 8);
-    prev = p;
+static float ceilingOval(float a, float z) {
+  V p = ceilingPoint(a, z, 0);
+  return p.x * p.x / (3.46f * 3.46f) + (z - 9) * (z - 9) / (5.78f * 5.78f);
+}
+static void vaultCoffer(float a0, float a1, float z0, float z1) {
+  // A recessed painted field, surrounded by a deep multi-section cornice.
+  col(.17, .235, .22, 15);
+  for (int i = 0; i < 6; i++)
+    for (int j = 0; j < 4; j++) {
+      float a = a0 + (a1 - a0) * i / 6, b = a0 + (a1 - a0) * (i + 1) / 6,
+            z = z0 + (z1 - z0) * j / 4, zz = z0 + (z1 - z0) * (j + 1) / 4;
+      V na = norm((V){-cosf(a) / 4.9f, -sinf(a) / 3.1f, 0}),
+        nb = norm((V){-cosf(b) / 4.9f, -sinf(b) / 3.1f, 0});
+      smoothQuad(ceilingPoint(a, z, .012f), ceilingPoint(b, z, .012f),
+                 ceilingPoint(b, zz, .012f), ceilingPoint(a, zz, .012f), na, nb,
+                 nb, na);
+    }
+  const float inset[] = {0, .04f, .08f, .12f, .15f, .20f, .26f},
+              depth[] = {.025f, .11f, .16f, .13f, .22f, .24f, .025f};
+  casts = 1;
+  for (int row = 0; row < 6; row++) {
+    chapelStucco();
+    if (row == 1 || row == 3)
+      chapelGold();
+    for (int side = 0; side < 4; side++)
+      for (int i = 0; i < 8; i++) {
+        V p[4];
+        int rs[] = {row, row, row + 1, row + 1};
+        float ts[] = {i / 8.f, (i + 1) / 8.f, (i + 1) / 8.f, i / 8.f};
+        for (int k = 0; k < 4; k++) {
+          int r = rs[k];
+          float pad = inset[r], aa = a0 + pad / 4.4f, ab = a1 - pad / 4.4f,
+                za = z0 + pad, zb = z1 - pad, a, z;
+          if (side < 2) {
+            a = side == 0 ? aa : ab;
+            z = za + (zb - za) * ts[k];
+          } else {
+            z = side == 2 ? za : zb;
+            a = aa + (ab - aa) * ts[k];
+          }
+          p[k] = ceilingPoint(a, z, depth[r]);
+        }
+        quad(p[0], p[1], p[2], p[3], 0, 0, 1, 1);
+      }
   }
+  float a = (a0 + a1) * .5f, z = (z0 + z1) * .5f;
+  V center = ceilingPoint(a, z, .06f),
+    u = norm((V){-4.9f * sinf(a), 3.1f * cosf(a), 0}), v = {0, 0, -1};
+  relief(ceilingPoint(a, z, .025f), u, v, .98f, 1.90f, 0);
+  center = ceilingPoint(a, z, .14f);
+  chapelGold();
+  ellipsoid(center, (V){.085f, .085f, .085f}, 10, 6);
+  for (int i = 0; i < 6; i++) {
+    float t = i * PI / 3;
+    V radial = add(scale(u, cosf(t)), scale(v, sinf(t))),
+      side = add(scale(u, -sinf(t)), scale(v, cosf(t)));
+    leaf3(center, radial, side, .30f);
+  }
+  casts = 0;
+}
+static void ovalCornice(void) {
+  const float offsets[] = {0, .045f, .085f, .12f, .18f, .25f, .34f, .43f},
+              depth[] = {.04f, .11f, .15f, .12f, .22f, .25f, .13f, .025f};
+  casts = 1;
+  for (int j = 0; j < 7; j++) {
+    chapelStucco();
+    if (j == 1 || j == 4 || j == 5)
+      chapelGold();
+    for (int i = 0; i < 96; i++) {
+      V p[4];
+      float as[] = {i * 2 * PI / 96, (i + 1) * 2 * PI / 96,
+                    (i + 1) * 2 * PI / 96, i * 2 * PI / 96};
+      int rs[] = {j, j, j + 1, j + 1};
+      for (int k = 0; k < 4; k++) {
+        int r = rs[k];
+        float a = as[k], x = cosf(a) * (2.87f + offsets[r]);
+        p[k] = (V){x, 8.4f + 3.1f * sqrtf(1 - x * x / (4.9f * 4.9f)) - depth[r],
+                   9 + sinf(a) * (5.05f + offsets[r] * 1.3f)};
+      }
+      quad(p[0], p[1], p[2], p[3], 0, 0, 1, 1);
+    }
+  }
+  casts = 0;
 }
 static void chapelCeiling(void) {
   casts = 0;
-  chapelStucco();
+  col(.48, .43, .33, 15);
   // Smooth barrel, with explicit normals; a sealed roof backs the curved shell.
   for (int i = 0; i < 48; i++) {
     float a = i * PI / 48, b = (i + 1) * PI / 48;
@@ -254,34 +468,18 @@ static void chapelCeiling(void) {
     }
   }
   dressedBox(0, 11.55f, 9, 10.6f, .2f, 19);
-  // Gilt coffer borders follow the ceiling rather than hovering beneath it.
-  for (int j = 0; j < 5; j++) {
-    chapelGold();
-    ceilingRib(.55f + j * 4.2f, .038f);
-  }
-  for (int i = 1; i < 6; i++) {
-    float a = i * PI / 6;
-    chapelGold();
-    float x = ceilingPoint(a, 0, 0).x;
-    if (fabsf(x) < 3.08f) {
-      float extent = 5.24f * sqrtf(1 - x * x / (3.08f * 3.08f));
-      tube(ceilingPoint(a, .55f, .025f), ceilingPoint(a, 9 - extent, .025f),
-           .032f, 8);
-      tube(ceilingPoint(a, 9 + extent, .025f), ceilingPoint(a, 17.35f, .025f),
-           .032f, 8);
-    } else
-      tube(ceilingPoint(a, .55f, .025f), ceilingPoint(a, 17.35f, .025f), .032f,
-           8);
-  }
-  for (int j = 0; j < 4; j++)
-    for (int i = 0; i < 6; i++) {
-      float a = (i + .5f) * PI / 6, z = 2.65f + j * 4.2f;
-      V p = ceilingPoint(a, z, .045f), u = {-sinf(a), cosf(a), 0},
-        v = {0, 0, 1};
-      if (p.x * p.x / (3.08f * 3.08f) + (z - 9) * (z - 9) / (5.24f * 5.24f) <
-          1.12f)
-        continue;
-      relief(p, u, v, 1.50f, 1.50f, 3);
+  // Forty-eight candidate fields; omit those inside the central fresco crown.
+  for (int j = 0; j < 6; j++)
+    for (int i = 0; i < 8; i++) {
+      float a = .018f + i * PI / 8, b = (i + 1) * PI / 8 - .018f,
+            z = .16f + j * 2.95f, zz = z + 2.69f;
+      float closest = 100;
+      for (int ai = 0; ai <= 4; ai++)
+        for (int zi = 0; zi <= 4; zi++)
+          closest = minf(closest, ceilingOval(a + (b - a) * ai / 4,
+                                              z + (zz - z) * zi / 4));
+      if (closest > 1.02f)
+        vaultCoffer(a, b, z, zz);
     }
   // Original painted medallion lies on the barrel itself, in a gilded oval.
   // Forty-eight triangles carry the painted detail instead of extra sculptures.
@@ -293,22 +491,11 @@ static void chapelCeiling(void) {
     quad((V){x, y, 3.95f}, (V){x2, y2, 3.95f}, (V){x2, y2, 14.05f},
          (V){x, y, 14.05f}, i / 24.f, 0, (i + 1) / 24.f, 1);
   }
-  chapelGold();
-  for (int j = 0; j < 3; j++) {
-    V prev = {0};
-    for (int i = 0; i <= 80; i++) {
-      float a = i * 2 * PI / 80, x = cosf(a) * (2.87f + j * .07f);
-      V p = {x, 8.4f + 3.1f * sqrtf(1 - x * x / (4.9f * 4.9f)) - .06f,
-             9 + sinf(a) * (5.05f + j * .07f)};
-      if (i)
-        tube(prev, p, .026f, 8);
-      prev = p;
-    }
-  }
+  ovalCornice();
   for (int i = 0; i < 24; i++) {
-    float a = i * 2 * PI / 24, x = cosf(a) * 3.04f;
+    float a = i * 2 * PI / 24, x = cosf(a) * 3.35f;
     V base = {x, 8.4f + 3.1f * sqrtf(1 - x * x / (4.9f * 4.9f)) - .095f,
-              9 + sinf(a) * 5.25f};
+              9 + sinf(a) * 5.72f};
     V u = norm((V){-sinf(a), sinf(a) * x * .15f, cosf(a)});
     V v = norm((V){cosf(a), -fabsf(cosf(a)) * .4f, sinf(a)});
     relief(base, u, v, .95f, .82f, 2);
@@ -326,7 +513,7 @@ static void chapelAltar(void) {
   dressedBox(0, 1.1f, 17.36f, 4.1f, 5.6f, .10f);
   for (int s = -1; s <= 1; s += 2) {
     for (int i = 0; i < 2; i++)
-      marbleColumn(s * (2.15f + i * .70f), 17.0f - i * .24f, .32f, 4.65f, .24f);
+      marbleColumn(s * (2.15f + i * .70f), 17.0f - i * .24f, .32f, 5.04f, .24f);
     relief((V){s * 3.86f, 3.68f, 17.08f}, (V){1, 0, 0}, (V){0, 1, 0}, 1.44f,
            4.15f, 0);
     col(.85, .85, .85, 20);
@@ -389,6 +576,142 @@ static void chapelChandelier(void) {
     tube(add(c, scale(u, .78f)), (V){0, 7.30f, 8.9f}, .016f, 6);
   }
 }
+static void chapelPew(int side, float z) {
+  float x = side * 2.25f;
+  col(.20, .105, .05, 9);
+  dressedBox(x, .44f, z, 2.5f, .13f, .53f);
+  // Altar lies at +Z: backs are behind the seats, kneelers in front.
+  dressedBox(x, .55f, z - .24f, 2.5f, .66f, .12f);
+  for (int t = -1; t <= 1; t += 2) {
+    dressedBox(x + t * 1.2f, .05f, z, .14f, .82f, .65f);
+    tube((V){x + t * 1.2f, .87f, z - .29f}, (V){x + t * 1.2f, .87f, z + .33f},
+         .075f, 10);
+  }
+  dressedBox(x, .10f, z + .65f, 2.3f, .12f, .23f);
+  // Raised rails and recessed-looking wood panels articulate the back.
+  for (int i = -2; i <= 2; i++) {
+    box(x + i * .44f, .66f, z - .309f, .018f, .43f, .018f);
+  }
+  tube((V){x - 1.2f, 1.17f, z - .24f}, (V){x + 1.2f, 1.17f, z - .24f}, .038f,
+       8);
+}
+static void chapelOrgan(void) {
+  // The case and gallery are attached to the rear wall, with real support
+  // brackets.
+  col(.8, .8, .8, 20);
+  dressedBox(0, 3.93f, .48f, 9.05f, .24f, 1.35f);
+  for (int j = 0; j < 4; j++) {
+    chapelStucco();
+    if (j == 1)
+      chapelGold();
+    box(0, 3.80f + j * .055f, 1.10f, 9.18f + j * .035f, .05f, .20f + j * .035f);
+  }
+  for (int side = -1; side <= 1; side += 2)
+    for (int j = 0; j < 2; j++) {
+      float x = side * (2.65f + j * 1.18f);
+      col(.55, .50, .40, 27);
+      const float profile[][2] = {{-.02f, 3.18f}, {.25f, 3.18f}, {.39f, 3.36f},
+                                  {.56f, 3.55f},  {.80f, 3.71f}, {1.15f, 3.79f},
+                                  {1.15f, 3.96f}, {-.02f, 3.96f}};
+      for (int i = 0; i < 8; i++) {
+        int k = (i + 1) % 8;
+        V a = {x - .18f, profile[i][1], profile[i][0]},
+          b = {x + .18f, profile[i][1], profile[i][0]},
+          c = {x + .18f, profile[k][1], profile[k][0]},
+          d = {x - .18f, profile[k][1], profile[k][0]};
+        quad(a, b, c, d, 0, 0, 1, 1);
+        for (int side = -1; side <= 1; side += 2) {
+          V center = {x + side * .18f, 3.83f, .22f};
+          quad(center, (V){x + side * .18f, profile[i][1], profile[i][0]},
+               (V){x + side * .18f, profile[k][1], profile[k][0]}, center, 0, 0,
+               1, 1);
+        }
+      }
+      chapelGold();
+      leaf3((V){x, 3.23f, .22f}, (V){0, .74f, .67f}, (V){-1, 0, 0}, .52f);
+    }
+  for (int i = -11; i <= 11; i++) {
+    chapelStucco();
+    float profile[][2] = {{0, .065f},    {.06f, .085f}, {.14f, .04f},
+                          {.30f, .065f}, {.44f, .035f}, {.56f, .065f}};
+    lathe(i * .38f, 4.17f, 1.11f, profile, 6, 10);
+  }
+  col(.9, .9, .9, 20);
+  dressedBox(0, 4.73f, 1.11f, 9.2f, .12f, .23f);
+  // Three towers and two pipe flats with deep projecting cornices.
+  col(.18, .085, .035, 9);
+  dressedBox(0, 4.22f, .30f, 6.0f, 3.65f, .42f);
+  chapelGold();
+  box(0, 4.34f, .56f, 5.8f, .075f, .08f);
+  for (int t = -1; t <= 1; t++) {
+    float x = t * 2.05f;
+    col(.18, .085, .035, 9);
+    dressedBox(x, 4.45f, .53f, 1.20f, 3.42f, .53f);
+    for (int side = -1; side <= 1; side += 2) {
+      chapelGold();
+      float shaft[][2] = {{0, .07f},
+                          {.12f, .095f},
+                          {.18f, .065f},
+                          {2.85f, .065f},
+                          {3.0f, .10f}};
+      lathe(x + side * .57f, 4.65f, .84f, shaft, 5, 12);
+    }
+    for (int j = 0; j < 3; j++) {
+      chapelGold();
+      if (j == 1)
+        col(.25, .12, .045, 9);
+      box(x, 7.82f + j * .075f, .60f, 1.37f + j * .08f, .07f, .78f);
+    }
+    relief((V){x, 8.28f, .99f}, (V){1, 0, 0}, (V){0, 1, 0}, 1.72f, 1.02f, 3);
+  }
+  for (int i = -14; i <= 14; i++) {
+    float x = i * .18f,
+          h = 2.05f + .50f * cosf(x * PI / 2.05f) * cosf(x * PI / 2.05f);
+    col(.62, .53, .34, 2);
+    tube((V){x, 4.72f, .96f}, (V){x, 4.72f + h, .96f}, .065f, 12);
+    col(.07, .045, .025, 9);
+    box(x, 4.92f, .99f, .07f, .045f, .07f);
+  }
+  // The painted tympanum closes the large bare area above the organ.
+  col(1, 1, 1, 18);
+  quad((V){-4.15f, 8.37f, .05f}, (V){4.15f, 8.37f, .05f},
+       (V){4.15f, 10.95f, .05f}, (V){-4.15f, 10.95f, .05f}, 0, 1, 1, 0);
+  for (int j = 0; j < 3; j++) {
+    chapelGold();
+    if (j == 1)
+      chapelStucco();
+    V last = {0};
+    for (int i = 0; i <= 64; i++) {
+      float a = i * 2 * PI / 64;
+      V p = {cosf(a) * (4.15f + j * .045f),
+             9.66f + sinf(a) * (1.29f + j * .04f), .12f + j * .035f};
+      if (i)
+        tube(last, p, .035f, 8);
+      last = p;
+    }
+  }
+  // Arched double doors beneath the gallery.
+  col(.14, .075, .035, 9);
+  box(0, 0, .15f, 2.15f, 2.48f, .17f);
+  for (int i = 0; i < 24; i++) {
+    float a = i * PI / 24, b = (i + 1) * PI / 24;
+    quad((V){0, 2.48f, .25f},
+         (V){1.075f * cosf(a), 2.48f + 1.075f * sinf(a), .25f},
+         (V){1.075f * cosf(b), 2.48f + 1.075f * sinf(b), .25f},
+         (V){0, 2.48f, .25f}, 0, 0, 1, 1);
+  }
+  archSurround((V){0, .02f, .26f}, (V){1, 0, 0}, (V){0, 0, 1}, 2.15f, 3.55f);
+  chapelGold();
+  box(0, .08f, .30f, .018f, 2.9f, .03f);
+  for (int side = -1; side <= 1; side += 2) {
+    for (int j = 0; j < 2; j++) {
+      col(.22, .12, .055, 9);
+      dressedBox(side * .53f, .25f + j * 1.13f, .29f, .85f, .94f, .045f);
+    }
+    chapelGold();
+    ellipsoid((V){side * .16f, 1.35f, .36f}, (V){.035f, .065f, .035f}, 8, 6);
+  }
+}
 static void chapelScene(void) {
   verts = NULL;
   capacity = 0;
@@ -400,36 +723,37 @@ static void chapelScene(void) {
       quad((V){x, 0, z}, (V){x, 0, z + .3f}, (V){xx, 0, z + .3f}, (V){xx, 0, z},
            0, 0, 1, 1);
     }
-  chapelStucco();
+  col(.50, .45, .35, 15);
   dressedBox(0, 0, -.17f, 10.5f, 11.5f, .3f);
   dressedBox(0, 0, 18.15f, 10.5f, 11.5f, .3f);
   for (int s = -1; s <= 1; s += 2) {
-    chapelStucco();
+    casts = 0;
+    col(.47, .40, .30, 15);
     dressedBox(s * 5.03f, 0, 9, .30f, 8.45f, 18.4f);
+    casts = 1;
     wallCornice(s, 5.15f);
     wallCornice(s, 8.15f);
     col(.9, .9, .9, 20);
     dressedBox(s * 4.82f, 0, 9, .25f, .22f, 18);
+    casts = 1;
     for (int j = 0; j < 4; j++)
       for (int k = -1; k <= 1; k += 2)
-        marbleColumn(s * 4.43f, .55f + j * 5.55f + k * .35f, .1f, 3.93f, .20f);
+        marbleColumn(s * 4.43f, .55f + j * 5.55f + k * .35f, .1f, 4.03f, .20f);
     for (int j = 0; j < 3; j++)
       chapelBay(s, 3.35f + j * 5.1f);
     gallery(s);
-    // Four close-set pews; rounded arms and moulded end panels catch
-    // candlelight.
     for (int j = 0; j < 4; j++) {
-      float z = 4.0f + j * 1.9f;
-      col(.20, .105, .05, 9);
-      dressedBox(s * 2.25f, .44f, z, 2.5f, .13f, .53f);
-      dressedBox(s * 2.25f, .55f, z + .2f, 2.5f, .66f, .12f);
-      for (int t = -1; t <= 1; t += 2) {
-        dressedBox(s * 2.25f + t * 1.2f, .05f, z, .14f, .82f, .65f);
-        tube((V){s * 2.25f + t * 1.2f, .87f, z - .33f},
-             (V){s * 2.25f + t * 1.2f, .87f, z + .29f}, .075f, 10);
-      }
-      dressedBox(s * 2.25f, .10f, z - .65f, 2.3f, .12f, .23f);
+      float z = .55f + j * 5.55f;
+      col(.43, .32, .23, 8);
+      dressedBox(s * 4.70f, 6.2f, z, .36f, 1.85f, .72f);
+      relief((V){s * 4.48f, 7.12f, z}, (V){0, 0, 1}, (V){0, 1, 0}, .70f, 1.85f,
+             0);
+      chapelGold();
+      box(s * 4.65f, 6.16f, z, .48f, .075f, .88f);
+      box(s * 4.65f, 8.03f, z, .48f, .075f, .88f);
     }
+    for (int j = 0; j < 4; j++)
+      chapelPew(s, 4.0f + j * 1.9f);
   }
   casts = 1;
   chapelCeiling();
@@ -450,18 +774,7 @@ static void chapelScene(void) {
     }
   }
   chapelChandelier();
-  // Entrance portal and a modest organ case, visible when looking back.
-  col(.16, .085, .045, 9);
-  dressedBox(0, 0, .14f, 2.15f, 3.20f, .18f);
-  chapelGold();
-  roundedFrame((V){0, .05f, .27f}, (V){1, 0, 0}, 2.4f, 3.65f, .065f);
-  for (int i = -5; i <= 5; i++) {
-    col(.45, .34, .19, 2);
-    float h = 1.25f + .7f * (1 - abs(i) / 6.f);
-    tube((V){i * .17f, 4.9f, .30f}, (V){i * .17f, 4.9f + h, .30f}, .06f, 10);
-  }
-  col(.22, .12, .055, 9);
-  dressedBox(0, 4.55f, .15f, 2.5f, .35f, .45f);
+  chapelOrgan();
   opaqueCount = count;
   // A small population of dust quads; no congregation meshes or repeated nave.
   casts = 0;

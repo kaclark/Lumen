@@ -18,6 +18,15 @@ class GeometryTest(unittest.TestCase):
         ]
         checks = r"""
 int main(void) {
+  /* Test a pew in isolation: +Z points toward the altar. */
+  chapelPew(1,6.0f);
+  int backs=0,kneelers=0;float backZ=0;
+  for(int i=0;i<count;i++) {
+    if(verts[i].p[1]>1.05f){backZ+=verts[i].p[2];backs++;}
+    if(verts[i].p[1]<.25f && verts[i].p[2]>6.5f)kneelers++;
+  }
+  if(!backs || backZ/backs>=5.9f || !kneelers)return 9;
+  free(verts);verts=NULL;count=0;
   scene();
   if(count%6 || opaqueCount%6 || count>=MAXV)return 3;
   if(count/3>250000 || count/3<50000)return 7;
@@ -37,7 +46,7 @@ int main(void) {
   if(invalid)return 5;
   for(int i=0;i<opaqueCount;i+=3) {
     int material=(int)verts[i].m;
-    if(material!=13 && material!=15 && material!=19)continue;
+    if(material!=13 && material!=15 && material!=19 && material!=21 && material!=27)continue;
     V a,b,c,na,nb,nc;
     memcpy(&a,verts[i].p,12);memcpy(&b,verts[i+1].p,12);memcpy(&c,verts[i+2].p,12);
     memcpy(&na,verts[i].n,12);memcpy(&nb,verts[i+1].n,12);memcpy(&nc,verts[i+2].n,12);
@@ -47,7 +56,16 @@ int main(void) {
     }
   }
   printf("%d vertices, %d triangles; finite mesh and quad indexing verified\n",count,count/3);
-  free(verts);return 0;
+  Vertex *original=malloc((size_t)count*sizeof(Vertex));memcpy(original,verts,(size_t)count*sizeof(Vertex));
+  int unique=0;unsigned *indices=compactMesh(verts,count,&unique);
+  if(!indices || unique>=count/6*4)return 10;
+  for(int i=0;i<count;i++){
+    if(indices[i]>=(unsigned)unique)return 11;
+    Vertex expected=original[i];if(worldMappedMaterial((int)expected.m))expected.uv[0]=expected.uv[1]=0;
+    if(memcmp(&verts[indices[i]],&expected,sizeof(Vertex)))return 12;
+  }
+  printf("%d shared GPU vertices, %zu buffer bytes; indexed attributes preserved\n",unique,(size_t)unique*sizeof(Vertex)+(size_t)count*sizeof(unsigned));
+  free(indices);free(original);free(verts);return 0;
 }
 """
         with tempfile.TemporaryDirectory() as tmp:

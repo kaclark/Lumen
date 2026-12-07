@@ -1,8 +1,8 @@
 {
-  "sourceDigest": "5e8849ee812b5f8e0ac89587c46914f7017ae2bd874eb8fb3ab79bda28785b0b",
-  "sha256": "23fb43b52597f4c326c03be9ca9ff20c112760f73146425820dce536838ebfd9",
-  "vertices": 617790,
+  "sourceDigest": "b6ad0275981fdaf9c88b1ac07c8c7a0459dbbffecfea3bf97808498e07dca2a4",
+  "sha256": "38d8e67727c4f8c8019056b7bb7dbefb9864e0645f191f5c88a6dfbe1f263781",
+  "vertices": 669402,
   "raysPerVertex": 20,
-  "bytes": 617794,
+  "bytes": 669406,
   "method": "Cosine-weighted hemisphere visibility, 1.25 metre radius, BVH triangle intersections; artistic static contact shading, not measured lighting."
 }
