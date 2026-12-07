@@ -136,8 +136,8 @@ static float lightVP[16];
 static int hdr;
 static int width = 1280, height = 720;
 static SDL_Window *window;
-static float eyeX = 0, eyeY = 1.72f, eyeZ = 2.5f, yaw = 0, pitch = .15f,
-             elapsed, sun = 1, bloom = .55f, exposure = 1.35f, rays = .65f,
+static float eyeX = 0, eyeY = 1.72f, eyeZ = 2.5f, yaw = 0, pitch = .26f,
+             elapsed, sun = 1, bloom = .35f, exposure = 1.2f, rays = .65f,
              vest[3] = {.32, .09, .38};
 static int active = 0, mode = 0, kneel = 0, quality = 1;
 static double last;
@@ -366,8 +366,8 @@ API float cathedral_stat(int id) {
   }
 }
 API void cathedral_view(int spot) {
-  static float views[][5] = {{0, 1.72f, 2.5f, 0, .16f},
-                             {0, 1.72f, 11.8f, 0, .24f},
+  static float views[][5] = {{0, 1.72f, 2.5f, 0, .26f},
+                             {0, 1.72f, 10.3f, 0, .37f},
                              {-1.0f, 1.72f, 8.5f, -1.2f, .55f},
                              {0, 1.72f, 11, PI, .32f},
                              {-2.8f, 1.72f, 7.1f, .97f, 1.12f}};
@@ -478,7 +478,7 @@ static void frame(void) {
   glUniform3fv(glGetUniformLocation(prog, "uVest"), 1, vest);
   glUniform1f(glGetUniformLocation(prog, "uTime"), elapsed);
   glUniform1f(glGetUniformLocation(prog, "uSun"), sun);
-  const char *samplers[] = {"uStone", "uNormal",   "uMarble",
+  const char *samplers[] = {"uDark", "uRelief",   "uMarble",
                             "uWood",  "uPainting", "uFresco"};
   for (int i = 0; i < 6; i++) {
     bindTextureUnit(i, materialTex[i]);

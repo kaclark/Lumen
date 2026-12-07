@@ -22,7 +22,7 @@ int main(void) {
   if(count%6 || opaqueCount%6 || count>=MAXV)return 3;
   if(count/3>250000 || count/3<50000)return 7;
   for(int i=0;i<count;i++) {
-    if(fabsf(verts[i].p[0])>5.5f || verts[i].p[1]>9.2f || verts[i].p[2]<-1 || verts[i].p[2]>19)return 8;
+    if(fabsf(verts[i].p[0])>5.5f || verts[i].p[1]>12.2f || verts[i].p[2]<-1 || verts[i].p[2]>19)return 8;
   }
   for(int i=0;i<count;i+=6) {
     /* The GPU compressor retains 0,1,2,5, so these must be duplicates. */
@@ -37,7 +37,7 @@ int main(void) {
   if(invalid)return 5;
   for(int i=0;i<opaqueCount;i+=3) {
     int material=(int)verts[i].m;
-    if(material!=13 && material!=15)continue;
+    if(material!=13 && material!=15 && material!=19)continue;
     V a,b,c,na,nb,nc;
     memcpy(&a,verts[i].p,12);memcpy(&b,verts[i+1].p,12);memcpy(&c,verts[i+2].p,12);
     memcpy(&na,verts[i].n,12);memcpy(&nb,verts[i+1].n,12);memcpy(&nc,verts[i+2].n,12);

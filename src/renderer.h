@@ -78,7 +78,7 @@ static void allocateColor(GLuint texture, int w, int h) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 }
 static void initMaterials(void) {
-  const char *paths[]={"textures/stone.jpg","textures/stone-normal.jpg","textures/marble.jpg","textures/wood.jpg","textures/saraceni.jpg","textures/chapel-fresco.jpg"};
+  const char *paths[]={"textures/marble-dark.jpg","textures/baroque-relief.png","textures/marble.jpg","textures/wood.jpg","textures/saraceni.jpg","textures/chapel-fresco.jpg"};
   unsigned char fallback[][4]={{185,176,155,255},{128,128,255,255},{190,185,174,255},{100,63,35,255},{90,65,35,255},{180,155,120,255}};
   glGenTextures(6, materialTex);
   for (int i = 0; i < 6; i++) {
@@ -96,7 +96,7 @@ static void initMaterials(void) {
 }
 static void bakeShadows(void) {
   V target = {0, 3.5f, 9},
-    light = add(target, scale(norm((V){.61f, .73f, -.30f}), 30)),
+    light = add(target, scale(norm((V){.50f, .84f, -.21f}), 30)),
     f = norm(sub(target, light)), r = norm(cross(f, (V){0, 1, 0})),
     u = cross(r, f);
   float view[16] = {r.x,

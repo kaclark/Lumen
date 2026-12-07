@@ -39,8 +39,8 @@ const state = {
   volume: 0.65,
   reverb: 0.23,
   sun: 1,
-  bloom: 0.55,
-  exposure: 1.35,
+  bloom: 0.35,
+  exposure: 1.2,
   rays: 0.65,
   quality: 1,
   narration: false,
@@ -49,16 +49,16 @@ const state = {
 };
 // A previous cathedral quality setting must not silently re-enable its
 // expensive profile when the visitor opens this smaller chapel.
-if (localStorage.getItem("lumen-render-profile") !== "chapel-v1") {
+if (localStorage.getItem("lumen-render-profile") !== "chapel-v2") {
   Object.assign(state, {
     quality: 1,
     sun: 1,
-    bloom: 0.55,
-    exposure: 1.35,
+    bloom: 0.35,
+    exposure: 1.2,
     rays: 0.65,
   });
   localStorage.setItem("lumen-settings", JSON.stringify(state));
-  localStorage.setItem("lumen-render-profile", "chapel-v1");
+  localStorage.setItem("lumen-render-profile", "chapel-v2");
 }
 const titles = {
   miserere: "Miserere mei, Deus",
@@ -482,7 +482,7 @@ function nextView() {
     [
       "The chapel",
       "The altar & painted reredos",
-      "The amber windows",
+      "The clerestory windows",
       "The entrance & small organ",
       "The gilded ceiling",
     ][viewpoint],
@@ -1040,9 +1040,9 @@ fetch("data/materials.json")
   })
   .catch(() => {});
 const lightPresets = {
-  radiance: { sun: 1.1, bloom: 0.55, exposure: 1.35, rays: 0.65 },
+  radiance: { sun: 1.1, bloom: 0.35, exposure: 1.2, rays: 0.65 },
   vespers: { sun: 0.1, bloom: 0.65, exposure: 1.5, rays: 0.25 },
-  incense: { sun: 0.85, bloom: 0.65, exposure: 1.35, rays: 1.4 },
+  incense: { sun: 0.85, bloom: 0.65, exposure: 1.2, rays: 1.4 },
 };
 document.querySelectorAll("[data-light-preset]").forEach(
   (button) =>

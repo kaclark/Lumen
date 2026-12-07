@@ -1,0 +1,27 @@
+{
+  "note": "Photographs consulted as design references; reference photographs are not bundled. The playable room is an original interpretation, not a measured reconstruction.",
+  "references": [
+    {
+      "title": "Würzburg Residence · Hofkirche",
+      "source": "https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm",
+      "provider": "Bavarian Palace Administration",
+      "image": "https://www.residenz-wuerzburg.de/bilder/rundgang/hofkirche_DI016523_575.jpg",
+      "observations": "Pale stucco, rose marble paired columns, dark entablatures, gilded capitals and painted vaults."
+    },
+    {
+      "title": "Hofkirche restoration photography",
+      "source": "https://www.stbawue.bayern.de/hochbau/projekte/B63H.E0630000.03.html",
+      "provider": "Staatliches Bauamt Würzburg",
+      "image": "https://www.stbawue.bayern.de/hochbau/projekte/B63H.E0630000.03.T600.jpg",
+      "observations": "Deep cornices, curved balustraded galleries and dense floral relief between architectural members."
+    },
+    {
+      "title": "Munich · Asamkirche altar",
+      "source": "https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG",
+      "author": "Bärwinkel,Klaus",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "observations": "Layered altar architecture, contrasting marble, cartouches, floral swags and gilded carved foliage."
+    }
+  ]
+}

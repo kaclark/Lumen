@@ -1,0 +1,16 @@
+{
+  "title": "Original gilded acanthus and stucco relief atlas",
+  "tool": "image_gen.imagegen",
+  "model": null,
+  "mode": "Reference-guided image generation with transparent background",
+  "prompt": "Use case: product-mockup. Asset type: game architectural RELIEF TEXTURE ATLAS, exactly four equal isolated panels in a 2 by 2 grid on a genuinely transparent background, with wide empty transparent gutters. This is NOT a room render. Create original highly detailed eighteenth-century south German Baroque carved ornament closely informed by the lavish gilded acanthus stucco in the attached photograph of Munich's Asamkirche (reference for craftsmanship only; do not copy the photograph or its perspective). Every object photographed perfectly straight on, orthographic, subtle diffuse studio illumination, convincing carved undercuts, finely modelled floral detail and authentic gold leaf with slight patina. Top left cell: a tall narrow symmetrical acanthus arabesque pilaster panel with a delicate central stem and intricate curling leaves, ivory stucco edged with antique gold. Top right cell: a lavish Rococo oval cartouche, empty plain ivory centre, surrounded by dense finely carved gilded rocaille shells, curling acanthus foliage and small flowers. Bottom left cell: a broad ornate draped floral swag, delicately carved roses, oak leaves, ribbons and acanthus, ivory stucco with antique gold accents. Bottom right cell: an exquisite dense symmetrical gilded acanthus crest, spreading fan of very fine curls with a shell crown and carved white roses. Keep all four ornaments completely separate inside their equal cells, occupying 80 percent of each cell, with at least 10 percent transparent padding. Photographic material realism, rich sculptural form, luxurious restrained antique gilding and cool white plaster; no orange cast, no generic simple spirals, no wire shapes. No text, letters, logos, borders, sheet labels or watermarks. Transparent background.",
+  "reference": {
+    "title": "Altar Asamkirche",
+    "author": "Bärwinkel,Klaus",
+    "url": "https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "use": "Craftsmanship and materials reference; generated isolated ornaments are a new composition."
+  },
+  "changes": "Used as an RGBA four-panel atlas. scripts/build-relief.py estimates shallow geometry from luminance and coverage; these are artistic reliefs, not scanned historical carvings."
+}

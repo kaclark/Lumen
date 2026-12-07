@@ -1,6 +1,6 @@
 // Shared by the physical material and volumetric-light passes.
 const float PI=3.14159265359;
-const vec3 SUN=normalize(vec3(.61,.73,-.30));
+const vec3 SUN=normalize(vec3(.50,.84,-.21));
 uniform sampler2D uShadow;
 uniform mat4 uLightVP;
 float hash31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -25,17 +25,17 @@ vec3 glassColor(vec2 q){
 // The chapel has three round-headed windows along each side. Project the
 // afternoon sun through the east wall; geometry and transmission share metres.
 vec3 windowLight(vec3 p){
- float dx=4.81-p.x,wy=p.y+dx*(.73/.61),wz=p.z-dx*(.30/.61);
+ float dx=4.81-p.x,wy=p.y+dx*(.84/.50),wz=p.z-dx*(.21/.50);
  float nearest=clamp(floor((wz-3.35)/5.1+.5),0.,2.);
- float x=wz-(3.35+nearest*5.1),head=5.57+sqrt(max(0.,.68*.68-x*x));
- float inside=step(abs(x),.66)*step(3.58,wy)*step(wy,head)*step(p.x,4.8);
+ float x=wz-(3.35+nearest*5.1),head=7.92+sqrt(max(0.,.68*.68-x*x));
+ float inside=step(abs(x),.66)*step(6.22,wy)*step(wy,head)*step(p.x,4.8);
  float lead=mix(.75,1.,smoothstep(.01,.04,abs(sin(wy*7.3))));
- return vec3(.60,.47,.28)*inside*lead;
+ return vec3(.64,.70,.73)*inside*lead;
 }
 vec3 volumeLight(vec3 p){
- float dx=4.81-p.x,wy=p.y+dx*(.73/.61),wz=p.z-dx*(.30/.61);
+ float dx=4.81-p.x,wy=p.y+dx*(.84/.50),wz=p.z-dx*(.21/.50);
  float nearest=clamp(floor((wz-3.35)/5.1+.5),0.,2.);
  float x=abs(wz-(3.35+nearest*5.1));
- float beam=smoothstep(3.5,3.7,wy)*(1.-smoothstep(5.9,6.22,wy))*(1.-smoothstep(.50,.72,x))*step(p.x,4.8);
- return vec3(.32,.24,.12)*beam;
+ float beam=smoothstep(6.1,6.3,wy)*(1.-smoothstep(8.2,8.6,wy))*(1.-smoothstep(.50,.72,x))*step(p.x,4.8);
+ return vec3(.27,.29,.30)*beam;
 }

@@ -107,7 +107,7 @@ with sync_playwright() as p:
     page.wait_for_function("Module._cathedral_stat(5)<1.65", timeout=30000)
     page.locator("#view-next").click()
     page.wait_for_timeout(400)
-    assert page.evaluate("Module._cathedral_stat(1)") > 11, "chapel altar viewpoint"
+    assert page.evaluate("Module._cathedral_stat(1)") > 10, "chapel altar viewpoint"
     page.keyboard.press("h")
     page.wait_for_timeout(600)
     page.screenshot(path=str(OUT / "chapel-altar.png"))

@@ -123,29 +123,6 @@ static void leaf3(V base, V direction, V side, float size) {
            leafPoint(base, axis, u, out, size, t, s, 1), 0, 0, 1, 1);
     }
 }
-static void carvedCapital(float x, float y, float z, float r) {
-  col(.69, .65, .57, 13);
-  float profile[][2] = {
-      {-.70f, r * .97f},  {-.61f, r * 1.05f}, {-.55f, r * 1.15f},
-      {-.49f, r * 1.10f}, {-.40f, r * 1.05f}, {-.15f, r * 1.28f},
-      {.04f, r * 1.48f},  {.12f, r * 1.55f},  {.19f, r * 1.40f},
-      {.23f, r * 1.62f},  {.32f, r * 1.62f}};
-  lathe(x, y, z, profile, 11, 24);
-  for (int j = 0; j < 2; j++)
-    for (int i = 0; i < 12; i++) {
-      float a = (i + .5f * j) * PI / 6;
-      V base = {x + cosf(a) * r, y - .60f + j * .23f, z + sinf(a) * r};
-      leaf3(base, (V){cosf(a) * .65f, 1, sinf(a) * .65f},
-            (V){-sinf(a), 0, cosf(a)}, r * .8f);
-    }
-  col(.65, .61, .53, 13);
-  for (int i = 0; i < 8; i++) {
-    float a = i * PI / 4;
-    V u = {cosf(a), 0, sinf(a)},
-      c = {x + u.x * r * 1.27f, y - .03f, z + u.z * r * 1.27f};
-    scroll3(c, (V){-sinf(a), 0, cosf(a)}, (V){0, 1, 0}, r * .23f, 0, 1.1f);
-  }
-}
 static void rosette(V center, V u, V v, float radius, int petals) {
   col(.67, .42, .105, 2);
   ring3(center, u, v, radius, .025f, 32);
@@ -157,47 +134,6 @@ static void rosette(V center, V u, V v, float radius, int petals) {
     leaf3(center, radial, side, radius * .86f);
   }
   ellipsoid(center, (V){radius * .16f, radius * .16f, radius * .16f}, 10, 6);
-}
-static void saint(V p, float h, int pose) {
-  col(.70, .66, .55, 8);
-  float skirt[15][2];
-  for (int j = 0; j < 15; j++) {
-    float t = j / 14.f;
-    skirt[j][0] = t * h * .70f;
-    skirt[j][1] = h * (.17f - .085f * t + .025f * sinf(t * 5));
-  }
-  lathe(p.x, p.y, p.z, skirt, 15, 24);
-  // Raised drapery ridges, cuffs, hands, and the carved oval of the face.
-  for (int k = 0; k < 12; k++) {
-    float a = k * PI / 6;
-    V last = {0};
-    for (int j = 0; j <= 20; j++) {
-      float t = j / 20.f, r = h * (.168f - .075f * t + .026f * sinf(t * 5));
-      V q = {p.x + cosf(a + t * .3f) * r, p.y + t * h * .7f,
-             p.z + sinf(a + t * .3f) * r};
-      if (j)
-        tube(last, q, h * .007f, 5);
-      last = q;
-    }
-  }
-  ellipsoid(add(p, (V){0, h * .71f, 0}), (V){h * .13f, h * .12f, h * .10f}, 18,
-            12);
-  ellipsoid(add(p, (V){0, h * .88f, -h * .025f}),
-            (V){h * .077f, h * .108f, h * .075f}, 24, 16);
-  ellipsoid(add(p, (V){0, h * .88f, -h * .096f}),
-            (V){h * .014f, h * .033f, h * .026f}, 12, 8);
-  for (int s = -1; s <= 1; s += 2) {
-    V shoulder = add(p, (V){s * h * .12f, h * .73f, 0}),
-      elbow = add(p, (V){s * h * .17f, h * .59f, -h * .04f}),
-      hand = add(p, (V){s * h * (pose ? .045f : .14f), h * (pose ? .67f : .50f),
-                        -h * .11f});
-    tube(shoulder, elbow, h * .045f, 12);
-    tube(elbow, hand, h * .032f, 12);
-    ellipsoid(hand, (V){h * .025f, h * .04f, h * .023f}, 12, 8);
-  }
-  col(.63, .42, .12, 2);
-  ring3(add(p, (V){0, h * .91f, h * .025f}), (V){1, 0, 0}, (V){0, 1, 0},
-        h * .12f, h * .006f, 40);
 }
 static void painting(V center, float width, float height, int axis) {
   V u = axis ? (V){0, 0, 1} : (V){1, 0, 0};
@@ -225,27 +161,4 @@ static void painting(V center, float width, float height, int axis) {
       rosette(add(center, add(scale(u, s * (width / 2 + .22f)),
                               scale(v, t * (height / 2 + .22f)))),
               u, v, .23f, 6);
-}
-static void solomonic(float x, float y, float z, float h, float r) {
-  col(.36, .20, .10, 8);
-  float profile[][2] = {
-      {0, r * 1.6f},       {.2f, r * 1.6f},     {.3f, r * 1.3f},
-      {.5f, r * 1.3f},     {.65f, r},           {h - .7f, r},
-      {h - .5f, r * 1.3f}, {h - .2f, r * 1.4f}, {h, r * 1.5f}};
-  lathe(x, y, z, profile, 9, 32);
-  for (int k = 0; k < 6; k++) {
-    V prev = {0};
-    col(.66, .39, .085, 2);
-    for (int j = 0; j <= 88; j++) {
-      float t = j / 88.f, a = k * PI / 3 + t * PI * 5;
-      V q = {x + cosf(a) * r * 1.02f, y + .6f + t * (h - 1.2f),
-             z + sinf(a) * r * 1.02f};
-      if (j)
-        tube(prev, q, .055f, 8);
-      prev = q;
-      if (j % 11 == 0)
-        leaf3(q, (V){cosf(a), .6f, sinf(a)}, (V){-sinf(a), 0, cosf(a)}, .34f);
-    }
-  }
-  carvedCapital(x, y + h - .12f, z, r);
 }

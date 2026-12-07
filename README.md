@@ -26,18 +26,17 @@ WASD walks; drag looks; double-click captures the mouse; arrow keys look. **K** 
 
 ## Client rendering
 
-The experience is now an **original 10 × 18 metre Baroque chapel**, with warm stucco, dark marble, paired twisted gilded columns, carved foliage, a painted reredos, a broken pediment, a small chandelier, amber windows, and a coffered barrel ceiling. The altar and ceiling receive most of the detail. The room is imagined; it does not reproduce a particular historic church.
+The scene is an **original 10 × 18 × 11.5 metre Baroque chapel**, rebuilt from photographic study of [Würzburg’s Hofkirche](https://www.residenz-wuerzburg.de/deutsch/residenz/hofkirch.htm) and [Munich’s Asamkirche](https://commons.wikimedia.org/wiki/File:Altar_Asamkirche.JPG). Paired rose marble columns, deep charcoal/white/gold cornices, scalloped balustraded galleries, recessed side altars, sculpted acanthus panels, floral swags and cartouches replace the former plain room. A large painted vault and altar lunette complete the composition. The photographs guide the materials and architectural vocabulary; this is not a measured replica.
 
-The chapel contains **172,650 triangles**, compared with 3,121,868 in the previous cathedral: **94.5% fewer**. Indexed geometry occupies about **20.0 MB** of GPU buffers instead of 362 MB. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, correct surface winding, and quad indexing. The previous cathedral remains in Git history.
-
+The chapel contains **166,822 triangles** (previous chapel: 172,650). Indexed geometry occupies **19.35 MB** of GPU buffers. Fine ornamental detail uses one shared RGBA atlas over shallow sculpted meshes, rather than thousands of individual decorative objects. Depth is artistically estimated from the atlas, not a scan. The native mesh regression test enforces a 250,000 triangle ceiling, room bounds, finite geometry, surface winding and quad indexing.
 Rendering costs are bounded as well as geometry:
 
 - **Balanced** uses 85% viewport resolution, capped at 1440 × 900, with up to 2× MSAA; Gentle uses 65% and no MSAA. Radiant uses at most native resolution and enables floor reflections.
 - Visiting renders at most **30 fps**; the entrance and paused dialogs render at most **4 fps**. Hidden documents stop drawing.
 - Static directional shadows use a **1024² map** fitted to the chapel, improving effective detail despite the smaller texture.
 - Incense light integrates **8 samples at quarter resolution** in Balanced, rather than 32 at half resolution. Gentle uses 6 samples; Radiant uses 16. Bloom uses two half-resolution passes instead of four.
-- Materials retain GGX shading, photographed marble/wood/stone, HDR where supported and tone mapping. Costly stone parallax, depth-derived ambient occlusion, and layered procedural noise have been removed. Floor reflections are reserved for Radiant.
-- Old saved cathedral settings migrate once to the lighter Balanced chapel profile; audio and liturgical preferences persist.
+- Materials retain GGX shading, marble and photographed wood, HDR where supported and tone mapping. Costly stone parallax, depth-derived ambient occlusion, and layered procedural noise have been removed. Floor reflections are reserved for Radiant.
+- Old saved cathedral settings migrate once to the Balanced chapel profile with revised lighting; audio and liturgical preferences persist.
 
 These are measured mesh counts and explicit rendering limits, not a claim about frame rate or power on every device. Liturgy, official readings, sequential reflections, music and offline installation continue to use the C/Lua/WebAssembly engine.
 
@@ -81,7 +80,9 @@ After the first successful online visit, the service worker caches the complete 
 
 ## Physical materials and artwork
 
-Bundled photographic textures come from **Poly Haven**, licensed CC0 1.0: Sandstone Blocks 08 (2K albedo and OpenGL normal), Marble 01, and Wood Table. The ceiling medallion is original imagined artwork made with the built-in imagegen tool, stored at [`web/textures/chapel-fresco.jpg`](web/textures/chapel-fresco.jpg). Its exact generation prompt, tool, and provenance are in [`web/data/chapel-fresco.json`](web/data/chapel-fresco.json); it is not a photograph or reproduction of an existing fresco. It is mapped onto a curved oval with only 48 triangles. The framed altarpiece is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, provided as a public-domain image by **The Metropolitan Museum of Art**. Original downloads, license links, file sizes and hashes are recorded in [`web/data/materials.json`](web/data/materials.json), and the sources are credited in the experience. Run `uv run python scripts/fetch-materials.py` to reproduce the photographic downloads while preserving the generated fresco and its provenance. All maps and artwork join the PWA’s offline cache.
+Marble color maps are **ambientCG Marble012 and Marble006 (CC0)**; the wood is **Poly Haven Wood Table (CC0)**. Marble columns use blended projections to avoid seams on curved surfaces. The original ceiling painting is at [`web/textures/chapel-fresco.jpg`](web/textures/chapel-fresco.jpg), with exact prompt in [`web/data/chapel-fresco.json`](web/data/chapel-fresco.json). The new original ornament atlas is [`web/textures/baroque-relief.png`](web/textures/baroque-relief.png); its exact prompt and photograph reference credit are in [`web/data/baroque-relief.json`](web/data/baroque-relief.json). The reference photograph is by **Bärwinkel,Klaus, CC BY 3.0**. Neither generated artwork is presented as a historical reproduction. The altarpiece is Carlo Saraceni’s *The Dormition of the Virgin*, ca. 1612, supplied as a public-domain image by **The Metropolitan Museum of Art**.
+
+All asset source URLs, licenses, sizes and hashes are in [`web/data/materials.json`](web/data/materials.json); photographic architectural references are in [`web/data/architecture-references.json`](web/data/architecture-references.json), also linked in the experience. Run `uv run python scripts/fetch-materials.py` to refresh downloadable materials, preserving generated artwork. Run `uv run --with pillow python scripts/build-relief.py` to regenerate the compact ornamental height/coverage fields. All six textures join the PWA offline cache.
 
 ## Recording provenance
 
@@ -114,7 +115,7 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 
 - `src/cathedral.c`: C geometry, camera, collision, and Lua-driven liturgy.
 - `src/chapel.h`: compact chapel shell, ceiling, altar, reredos, windows, pews and chandelier.
-- `src/ornament.h`: shared carved capitals, solid foliage, scrollwork, statues, gilded frames and twisted columns.
+- `src/ornament.h`: shared smooth surfaces, solid foliage, scrollwork and gilded frames.
 - `src/renderer.h`: WebGL2 materials, indexed mesh upload, shadow map, HDR, MSAA, and bloom.
 - `src/shaders/`: readable GLSL for physical materials, shadows, volume integration, reflections, and postprocessing.
 - `scripts/embed-shaders.py`: embeds GLSL into the C build without runtime shader downloads.
