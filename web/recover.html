@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen · Restore the chapel</title>
+<style>
+body{background:#111313;color:#e8e1d2;font:18px/1.65 system-ui,sans-serif;max-width:38rem;margin:15vh auto;padding:2rem}h1{font:2.4rem Georgia,serif}a{color:#d7b573}
+</style>
+</head>
+<body>
+<h1>Restoring the chapel</h1>
+<p id="status" role="status">Removing Lumen’s cached app files. Your preferences, dates and saved reflections are kept.</p>
+<p><a href="./">Return to the chapel</a></p>
+<script>
+(async () => {
+  try {
+    if ('serviceWorker' in navigator) {
+      const scope = new URL('./', location.href).href;
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.filter(r => r.scope === scope).map(r => r.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith('lumen-')).map(k => caches.delete(k)));
+    }
+    // Force revalidation of startup scripts in the browser's separate HTTP cache.
+    for (const file of ['app.js', 'startup.js', 'engine.js', 'engine.wasm']) {
+      const response = await fetch(file, {cache: 'reload'});
+      if (!response.ok) throw Error(file + ' returned HTTP ' + response.status);
+      await response.arrayBuffer();
+    }
+    location.replace('./?recovered=' + Date.now());
+  } catch (error) {
+    document.querySelector('#status').textContent = 'Recovery could not finish: ' + error.message + '. Check that Docker is running, then reload this page.';
+  }
+})();
+</script>
+</body>
+</html>

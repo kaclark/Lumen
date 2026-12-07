@@ -12,6 +12,8 @@ Open **http://localhost:8088**. The port is bound to loopback. To use another po
 
 `Dockerfile` compiles the C/Lua engine with digest-pinned Emscripten 7.0.1, then serves the PWA and local API from an unprivileged Python container with a read-only root filesystem. The API and static assets share an origin. No Node runtime is needed.
 
+If Safari stays on “Kindling the light…”, open **http://localhost:8088/recover.html** in that same browser. It unregisters Lumen’s worker, clears only Lumen’s offline app caches, refreshes startup scripts, and reloads. Preferences, dates and server-side reflection receipts are preserved. Startup errors now appear beneath the entry button instead of leaving a silent loading screen. Blocked browser storage and malformed saved settings no longer prevent GPU startup.
+
 ## The experience
 
 - **Attend Mass:** a paced educational order with real date-specific readings, progressive scripture captions, Latin ordinary, contemplation, and a separately identified AI devotional reflection.
@@ -124,3 +126,5 @@ For host development with Emscripten installed: `bash scripts/build.sh`, then `B
 - `server/app.py`: local static host, calendar cache, model adapter, sequential work queue, and provenance.
 - `scripts/build.sh`: C11/Lua to WebAssembly build and content-versioned offline manifest.
 - `Dockerfile`, `compose.yml`: reproducible local build and service, port 8088.
+
+Safari startup checks: `uv run --with playwright python tests/startup.py` uses an explicitly installed Playwright WebKit browser. It covers fresh startup, corrupt preferences, blocked storage, shader failure reporting and cache recovery with preference preservation. Install the test browser explicitly with `uv run --with playwright python -m playwright install webkit` if needed.

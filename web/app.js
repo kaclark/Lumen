@@ -33,8 +33,19 @@ let ordinary = {},
 fetch("data/ordinary.json")
   .then((r) => r.json())
   .then((d) => (ordinary = d));
+// Safari privacy settings or a damaged saved value must not stop GPU startup.
+const settingsStore = {
+  getItem(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  setItem(key, value) { try { localStorage.setItem(key, value); } catch {} },
+};
+function savedSettings() {
+  try {
+    const value = JSON.parse(settingsStore.getItem("lumen-settings") || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
 let selectedDate =
-  localStorage.getItem("lumen-date") || new Date().toLocaleDateString("en-CA");
+  settingsStore.getItem("lumen-date") || new Date().toLocaleDateString("en-CA");
 const state = {
   volume: 0.65,
   reverb: 0.23,
@@ -45,11 +56,11 @@ const state = {
   quality: 1,
   narration: false,
   auto: true,
-  ...JSON.parse(localStorage.getItem("lumen-settings") || "{}"),
+  ...savedSettings(),
 };
 // A previous cathedral quality setting must not silently re-enable its
 // expensive profile when the visitor opens this smaller chapel.
-if (localStorage.getItem("lumen-render-profile") !== "chapel-v2") {
+if (settingsStore.getItem("lumen-render-profile") !== "chapel-v2") {
   Object.assign(state, {
     quality: 1,
     sun: 1,
@@ -57,8 +68,8 @@ if (localStorage.getItem("lumen-render-profile") !== "chapel-v2") {
     exposure: 1.2,
     rays: 0.65,
   });
-  localStorage.setItem("lumen-settings", JSON.stringify(state));
-  localStorage.setItem("lumen-render-profile", "chapel-v2");
+  settingsStore.setItem("lumen-settings", JSON.stringify(state));
+  settingsStore.setItem("lumen-render-profile", "chapel-v2");
 }
 const titles = {
   miserere: "Miserere mei, Deus",
@@ -101,7 +112,7 @@ function plain(html) {
   return doc.body.textContent.trim();
 }
 function save() {
-  localStorage.setItem("lumen-settings", JSON.stringify(state));
+  settingsStore.setItem("lumen-settings", JSON.stringify(state));
 }
 function toast(message) {
   $("#toast").textContent = message;
@@ -116,12 +127,8 @@ window.Module = {
   canvas,
   print: () => {},
   printErr: (message) => console.warn(message),
-  onAbort: (message) => {
-    document.body.classList.add("engine-failed");
-    $("#load-note").textContent =
-      "The GPU engine could not start. Try a browser with WebGL2 enabled.";
-    console.error(message);
-  },
+  onAbort: (message) => window.engineFailed(message),
+  onExit: (status) => { if (status) window.engineFailed("The renderer exited with code " + status); },
   onRuntimeInitialized: () => {},
 };
 window.engineReady = (vertices) => {
@@ -140,6 +147,10 @@ window.engineReady = (vertices) => {
   runtime("setting", 4, state.auto ? 1 : 0);
   if (current) setVest();
   resize();
+  window.lumenStarted = true;
+  clearTimeout(window.lumenStartupTimer);
+  document.body.classList.remove("engine-failed");
+  $("#startup-recovery").hidden = true;
 };
 function resize() {
   if (engine) runtime("resize", innerWidth, innerHeight);
@@ -197,10 +208,10 @@ async function loadLiturgy() {
       if (!r.ok) throw Error(data.error || "Liturgy unavailable");
       result = data;
       try {
-        localStorage.setItem(cacheKey, JSON.stringify(result));
+        settingsStore.setItem(cacheKey, JSON.stringify(result));
       } catch {}
     } catch (e) {
-      const cached = localStorage.getItem(cacheKey);
+      const cached = settingsStore.getItem(cacheKey);
       if (cached) result = { ...JSON.parse(cached), cached: true };
       else {
         const r = await fetch(`data/${key}-${date}.json`);
@@ -218,7 +229,7 @@ async function loadLiturgy() {
     if (token !== loadToken) return;
     current = result;
     selectedDate = date;
-    localStorage.setItem("lumen-date", date);
+    settingsStore.setItem("lumen-date", date);
     const info = result.data.informations;
     $("#season").textContent = info.temps_liturgique
       ? info.temps_liturgique.charAt(0).toUpperCase() +

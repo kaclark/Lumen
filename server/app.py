@@ -266,7 +266,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header(
             "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
         )
-        if self.path.endswith(("sw.js", "engine.js", "index.html")):
+        resource = urlparse(self.path).path
+        if resource == "/" or resource.endswith((".js", ".wasm", ".html")):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 

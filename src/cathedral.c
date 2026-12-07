@@ -154,7 +154,11 @@ EM_JS(void, ready, (int vertices), {
 });
 EM_JS(void, reportStage, (int i, const char *name, float duration),
       { window.liturgyStage ?.(i, UTF8ToString(name), duration); });
+EM_JS(void, startupFailed, (const char *message), {
+  window.engineFailed?.(UTF8ToString(message));
+});
 static void fail(const char *s) {
+  startupFailed(s);
   fprintf(stderr, "%s\n", s);
   emscripten_force_exit(1);
 }

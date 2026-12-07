@@ -72,6 +72,9 @@
       <p class="enter-note" id="load-note" role="status">
         Preparing the chapel on your GPU
       </p>
+      <p id="startup-recovery" class="enter-note" hidden>
+        <a href="recover.html">Reset cached app files and retry</a>
+      </p>
     </main>
     <aside id="today-card">
       <div class="eyebrow">THE LITURGICAL YEAR</div>
@@ -331,6 +334,7 @@
     </dialog>
     <div id="toast" role="status" hidden></div>
     <audio id="music" preload="metadata" loop src="audio/rorate.ogg"></audio>
+    <script src="startup.js"></script>
     <script src="app.js"></script>
     <script async src="engine.js"></script>
   </body>
